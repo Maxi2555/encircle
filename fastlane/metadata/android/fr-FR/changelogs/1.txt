@@ -1,0 +1,1 @@
+Première version publique : sélection de texte intelligente, détection des liens et des codes, entièrement hors ligne.
