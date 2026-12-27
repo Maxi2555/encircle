@@ -92,6 +92,7 @@
     <string name="bar_show_less">Weniger anzeigen</string>
     <string name="bar_show_all">Ganzen Text anzeigen</string>
     <string name="bar_clear_selection">Auswahl aufheben</string>
+    <string name="entity_link">Link</string>
     <string name="entity_email">E-Mail-Adresse</string>
     <string name="entity_phone">Telefonnummer</string>
     <plurals name="count_links">
@@ -110,13 +111,16 @@
         <item quantity="one">1 IBAN</item>
         <item quantity="other">%d IBANs</item>
     </plurals>
+    <string name="type_link">Link</string>
     <string name="type_wifi">WLAN</string>
     <string name="type_contact">Kontakt</string>
     <string name="type_email">E-Mail</string>
     <string name="type_phone">Telefon</string>
+    <string name="type_sms">SMS</string>
     <string name="type_place">Ort</string>
     <string name="type_event">Termin</string>
     <string name="type_product">Produktnummer</string>
+    <string name="type_text">Text</string>
     <string name="code_password_present">Passwort vorhanden</string>
     <string name="code_business_card">Visitenkarte</string>
     <string name="format_qr">QR-Code</string>

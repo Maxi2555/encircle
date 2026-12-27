@@ -89,7 +89,7 @@ private fun Page.passed(status: SetupStatus) = when (this) {
 /**
  * Full-screen tutorial on first start: the logo draws itself, then the setup is done step by step and
  * practised on a sample page. Swiping only reaches pages up to the first unfinished step, so nobody slides
- * past a step by accident; "Später einrichten" leaves at any time and the start page keeps the remaining
+ * past a step by accident; "Set up later" leaves at any time and the start page keeps the remaining
  * steps.
  */
 @Composable

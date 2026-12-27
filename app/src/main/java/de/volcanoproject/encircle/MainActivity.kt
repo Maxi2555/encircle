@@ -35,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -50,7 +51,7 @@ import de.volcanoproject.encircle.ui.SetupSteps
 class MainActivity : ComponentActivity() {
     private var setup by mutableStateOf<SetupStatus?>(null)
     private var onboardingDone by mutableStateOf(true)
-    private var diagnostics by mutableStateOf(emptyList<Pair<Diagnostics.Key, String>>())
+    private var diagnostics by mutableStateOf(emptyList<Diagnostics.Entry>())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -118,12 +119,13 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun SetupScreen(
     setup: SetupStatus?,
-    diagnostics: List<Pair<Diagnostics.Key, String>>,
+    diagnostics: List<Diagnostics.Entry>,
     onOpenAssistant: () -> Unit,
     onOpenSettings: (actions: List<String>) -> Unit,
     onTry: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val resources = LocalResources.current
     Column(
         Modifier
             .fillMaxSize()
@@ -177,10 +179,10 @@ private fun SetupScreen(
                     Text(stringResource(R.string.home_diagnostics_title), style = MaterialTheme.typography.titleMedium)
                     SelectionContainer {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            diagnostics.forEach { (k, v) ->
+                            diagnostics.forEach { entry ->
                                 Row {
-                                    Text(stringResource(k.label), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, modifier = Modifier.width(120.dp))
-                                    Text(v, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                                    Text(stringResource(entry.key.label), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, modifier = Modifier.width(120.dp))
+                                    Text(entry.text(resources), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                                 }
                             }
                         }
