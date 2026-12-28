@@ -3,7 +3,7 @@ name: Pull request title
 # The title becomes the squash commit, which drives version numbers and release notes.
 # pull_request_target lets this run for forks too; it never checks out pull request code.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, reopened, synchronize]
 
 permissions:
