@@ -31,6 +31,7 @@ import de.volcanoproject.encircle.analysis.DetectedCode
 import de.volcanoproject.encircle.analysis.EntityFinder
 import de.volcanoproject.encircle.analysis.EntityKind
 import de.volcanoproject.encircle.analysis.EntityMatch
+import de.volcanoproject.encircle.analysis.FediverseHandle
 import de.volcanoproject.encircle.analysis.LayoutBuilder
 import de.volcanoproject.encircle.analysis.RawLine
 import de.volcanoproject.encircle.analysis.ScanMerge
@@ -694,6 +695,7 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
             OverlayAction(str(R.string.action_write_email), R.drawable.ic_mail, primary) { launchExternal { SystemActions.email(context, m.value) } },
             OverlayAction(str(R.string.action_copy_address), R.drawable.ic_copy) { copy(m.value) },
         )
+        EntityKind.Fediverse -> fediverseActions(m.value, primary)
         EntityKind.Phone -> listOf(
             OverlayAction(str(R.string.action_call), R.drawable.ic_call, primary) { launchExternal { SystemActions.dial(context, m.value) } },
             OverlayAction(str(R.string.action_sms), R.drawable.ic_sms) { launchExternal { SystemActions.sms(context, m.value, null) } },
@@ -702,6 +704,22 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
         EntityKind.Iban -> listOf(
             OverlayAction(str(R.string.action_copy_iban), R.drawable.ic_copy, primary) { copy(m.value) },
         )
+    }
+
+    private fun fediverseActions(value: String, primary: Boolean): List<OverlayAction> = buildList {
+        val handle = FediverseHandle.parse(value)
+        if (handle != null) {
+            val app = SystemActions.fediverseApp(context, handle)
+            if (app != null) {
+                add(OverlayAction(str(R.string.action_open_in, app.label), R.drawable.ic_open, primary) {
+                    launchExternal { SystemActions.launch(context, app.intent) || SystemActions.openUri(context, handle.url) }
+                })
+            }
+            add(OverlayAction(str(R.string.action_open_link), R.drawable.ic_link, primary && app == null) {
+                launchExternal { SystemActions.openUri(context, handle.url) }
+            })
+        }
+        add(OverlayAction(str(R.string.action_copy_address), R.drawable.ic_copy) { copy(value) })
     }
 
     private fun codeActions(c: DetectedCode): List<OverlayAction> = buildList {

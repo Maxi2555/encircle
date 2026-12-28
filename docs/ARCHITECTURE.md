@@ -43,7 +43,7 @@ OCR engines report text in their own structure, which often does not match what 
 
 ### `analysis/EntityFinder`
 
-Searches each paragraph's text for links (with scheme, `www.` or a bare domain with a known TLD), e-mail addresses (including `(at)`/`(dot)` spelling), phone numbers (not dates or amounts) and IBANs (with checksum). Links that wrap at a line end are joined. Matches map back to word indices, so the UI can underline them and select them as one unit.
+Searches each paragraph's text for links (with scheme, `www.` or a bare domain with a known TLD), e-mail addresses (including `(at)`/`(dot)` spelling), Fediverse handles (`@name@instance`, `!community@instance`), phone numbers (not dates or amounts) and IBANs (with checksum). Links that wrap at a line end are joined. Matches map back to word indices, so the UI can underline them and select them as one unit.
 
 ### `analysis/TextLayout`
 

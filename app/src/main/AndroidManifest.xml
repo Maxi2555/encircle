@@ -11,6 +11,9 @@
     <queries>
         <package android:name="com.google.android.apps.nexuslauncher" />
         <package android:name="com.sec.android.app.launcher" />
+        <package android:name="org.joinmastodon.android" />
+        <package android:name="app.vger.voyager" />
+        <package android:name="com.jerboa" />
     </queries>
 
     <application

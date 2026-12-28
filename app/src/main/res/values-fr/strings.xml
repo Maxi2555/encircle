@@ -101,6 +101,7 @@
     <string name="bar_clear_selection">Effacer la sélection</string>
     <string name="entity_link">Lien</string>
     <string name="entity_email">Adresse e-mail</string>
+    <string name="entity_fediverse">Adresse Fediverse</string>
     <string name="entity_phone">Numéro de téléphone</string>
     <plurals name="count_links">
         <item quantity="one">%d lien</item>
@@ -111,6 +112,11 @@
         <item quantity="one">%d adresse</item>
         <item quantity="many">%d adresses</item>
         <item quantity="other">%d adresses</item>
+    </plurals>
+    <plurals name="count_fediverse">
+        <item quantity="one">%d adresse Fediverse</item>
+        <item quantity="many">%d adresses Fediverse</item>
+        <item quantity="other">%d adresses Fediverse</item>
     </plurals>
     <plurals name="count_numbers">
         <item quantity="one">%d numéro</item>
@@ -148,6 +154,7 @@
     <string name="action_share">Partager</string>
     <string name="action_select_all">Tout sélectionner</string>
     <string name="action_open_link">Ouvrir le lien</string>
+    <string name="action_open_in">Ouvrir dans %s</string>
     <string name="action_copy_link">Copier le lien</string>
     <string name="action_write_email">Écrire un e-mail</string>
     <string name="action_copy_address">Copier l’adresse</string>

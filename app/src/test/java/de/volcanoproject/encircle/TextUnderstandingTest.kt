@@ -6,6 +6,7 @@ package de.volcanoproject.encircle
 import androidx.compose.ui.geometry.Rect
 import de.volcanoproject.encircle.analysis.EntityFinder
 import de.volcanoproject.encircle.analysis.EntityKind
+import de.volcanoproject.encircle.analysis.FediverseHandle
 import de.volcanoproject.encircle.analysis.LayoutBuilder
 import de.volcanoproject.encircle.analysis.RawElement
 import de.volcanoproject.encircle.analysis.RawLine
@@ -35,6 +36,36 @@ class TextUnderstandingTest {
         assertEquals(listOf(EntityKind.Email to "hallo@example.org"), found("Schreib an hallo@example.org. Danke"))
         assertEquals(listOf(EntityKind.Email to "info@firma.de"), found("Kontakt: info (at) firma (dot) de"))
         assertEquals(listOf(EntityKind.Email to "max.muster@sub.firma.co.uk"), found("max.muster@sub.firma.co.uk"))
+    }
+
+    @Test
+    fun fediverseHandlesAreNotEmails() {
+        assertEquals(listOf(EntityKind.Fediverse to "@max.muster@mastodon.social"), found("Folge @max.muster@mastodon.social."))
+        assertEquals(listOf(EntityKind.Fediverse to "!android@lemmy.world"), found("(!android@lemmy.world)"))
+        assertEquals(
+            listOf(EntityKind.Fediverse to "@max@example.social", EntityKind.Email to "max@example.org"),
+            found("@max@example.social, max@example.org"),
+        )
+        assertEquals(
+            listOf(EntityKind.Link to "https://example.social/@max@example.org"),
+            found("https://example.social/@max@example.org"),
+        )
+    }
+
+    @Test
+    fun fediverseHandlesLinkToTheirInstance() {
+        fun url(handle: String) = FediverseHandle.parse(handle)?.url
+        assertEquals("https://mastodon.social/@max", url("@max@Mastodon.social"))
+        assertEquals("https://feddit.org/u/max", url("@max@feddit.org"))
+        assertEquals("https://example.org/c/android", url("!android@example.org"))
+        assertEquals(null, url("max@example.org"))
+    }
+
+    @Test
+    fun wordBeforeAFediverseHandleStaysSeparate() {
+        assertTrue(!LayoutBuilder.belongTogether("von", "@max@example.social"))
+        assertTrue(LayoutBuilder.belongTogether("hallo", "@example.org"))
+        assertTrue(LayoutBuilder.belongTogether("@max", "@example.social"))
     }
 
     @Test

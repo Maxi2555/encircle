@@ -20,12 +20,18 @@ import android.util.Log
 import androidx.core.content.FileProvider
 import de.volcanoproject.encircle.R
 import de.volcanoproject.encircle.analysis.CodeContent
+import de.volcanoproject.encircle.analysis.FediverseHandle
 import java.io.File
 
 /** Thin wrappers around the system intents the overlay can fire. Each returns false if nothing handled it. */
 object SystemActions {
     private const val TAG = "SystemActions"
     private const val SHARED_DIR = "shared"
+
+    // Also listed under <queries> in the manifest, or they would look as if they were not installed.
+    private const val MASTODON = "org.joinmastodon.android"
+    private const val VOYAGER = "app.vger.voyager"
+    private const val JERBOA = "com.jerboa"
     private const val SHARED_MAX_AGE_MS = 60 * 60 * 1000L
 
     fun copyText(context: Context, text: String, label: String = context.getString(R.string.clip_text), sensitive: Boolean = false) {
@@ -50,6 +56,25 @@ object SystemActions {
 
     fun openUri(context: Context, uri: String): Boolean =
         launch(context, Intent(Intent.ACTION_VIEW, Uri.parse(uri)))
+
+    class AppTarget(val label: String, val intent: Intent)
+
+    /** The installed app that suits the handle's instance, or null. */
+    fun fediverseApp(context: Context, handle: FediverseHandle): AppTarget? {
+        val view = Intent(Intent.ACTION_VIEW, Uri.parse(handle.url))
+        val candidates = buildList {
+            if (handle.isThreadiverse) {
+                add(Intent(view).setPackage(VOYAGER))
+                add(Intent(view).setPackage(JERBOA))
+            }
+            // Mastodon declares links to its own instances only, but looks up any profile link it is handed.
+            add(Intent(view).setClassName(MASTODON, "$MASTODON.MainActivity"))
+        }
+        val pm = context.packageManager
+        return candidates.firstNotNullOfOrNull { intent ->
+            pm.resolveActivity(intent, 0)?.let { AppTarget(it.activityInfo.applicationInfo.loadLabel(pm).toString(), intent) }
+        }
+    }
 
     fun email(context: Context, to: String, subject: String? = null, body: String? = null): Boolean =
         launch(

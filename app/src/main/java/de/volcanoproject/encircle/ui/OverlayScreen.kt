@@ -1068,6 +1068,7 @@ private fun entityDisplay(e: TextEntity): String = when (e.kind) {
 private fun entityTitle(k: EntityKind) = when (k) {
     EntityKind.Link -> R.string.entity_link
     EntityKind.Email -> R.string.entity_email
+    EntityKind.Fediverse -> R.string.entity_fediverse
     EntityKind.Phone -> R.string.entity_phone
     EntityKind.Iban -> R.string.entity_iban
 }
@@ -1081,6 +1082,7 @@ private fun entitySummary(list: List<TextEntity>, res: Resources): String =
             val plural = when (k) {
                 EntityKind.Link -> R.plurals.count_links
                 EntityKind.Email -> R.plurals.count_addresses
+                EntityKind.Fediverse -> R.plurals.count_fediverse
                 EntityKind.Phone -> R.plurals.count_numbers
                 EntityKind.Iban -> R.plurals.count_ibans
             }

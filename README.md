@@ -21,7 +21,7 @@ Encircle registers as your phone's digital assistant. When you invoke it (long-p
 
 - **Smart text selection.** Tap a word, tap again for the sentence, a third time for the paragraph. Long-press selects the paragraph. Swipe over text like a highlighter, swipe diagonally across a paragraph to take all of it, or draw a circle around anything. Handles adjust the selection.
 - **Zoom.** Pinch to enlarge small print; the visible part is then scanned again for text and codes that were too small before. Zoom out for a border that makes the screen edges easy to reach.
-- **Links, addresses, numbers.** Links, e-mail addresses, phone numbers and IBANs are found anywhere on screen and underlined, even when they wrap over two lines or are written as `name (at) example (dot) org`. One tap selects the whole thing and offers the right action.
+- **Links, addresses, numbers.** Links, e-mail addresses, Fediverse handles, phone numbers and IBANs are found anywhere on screen and underlined, even when they wrap over two lines or are written as `name (at) example (dot) org`. One tap selects the whole thing and offers the right action.
 - **Every common barcode.** QR, Micro QR, rMQR, Data Matrix, Aztec, PDF417, MaxiCode, EAN/UPC, Code 128/39/93, ITF, Codabar and GS1 DataBar are detected and outlined. Wi-Fi codes connect, contact cards save, events go to the calendar, links open.
 - **Clean copies.** Lines are reflowed into paragraphs, hyphenation at line ends is removed, and lists keep their line breaks.
 - **Material You.** Dynamic colours from your wallpaper, light and dark theme, and lively but quick animations.

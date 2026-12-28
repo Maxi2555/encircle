@@ -7,7 +7,7 @@ import androidx.compose.ui.geometry.Rect
 import java.math.BigInteger
 import java.util.Locale
 
-enum class EntityKind { Link, Email, Phone, Iban }
+enum class EntityKind { Link, Email, Fediverse, Phone, Iban }
 
 /** A match inside a plain string. [value] is the cleaned, usable form (URL, address, number). */
 class EntityMatch(val kind: EntityKind, val value: String, val start: Int, val end: Int)
@@ -20,7 +20,7 @@ class TextEntity(val id: Int, val kind: EntityKind, val value: String, val words
 }
 
 /**
- * Finds links, e-mail addresses, phone numbers and IBANs in recognized text.
+ * Finds links, e-mail addresses, Fediverse handles, phone numbers and IBANs in recognized text.
  * Tuned for OCR output: tolerates trailing punctuation, links wrapped over two lines,
  * spelled-out addresses like "name (at) example (dot) org" and bare domains like "example.org".
  */
@@ -28,8 +28,12 @@ object EntityFinder {
 
     private const val URL_CHAR = """[^\s<>"'„“”«»‚‘’\[\]{}|\\^`]"""
 
+    private val FEDIVERSE = Regex(
+        """(?i)(?<![\w.@/%+-])[@!][a-z0-9_](?:[a-z0-9_.-]{0,62}[a-z0-9_])?@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}\b""",
+    )
+    // Not after "/@": "example.social/@name@example.org" is a link to a profile.
     private val EMAIL = Regex(
-        """(?i)(?<![\w.%+-])[a-z0-9][a-z0-9._%+-]{0,63}(?:@| ?\(at\) ?| ?\[at\] ?)""" +
+        """(?i)(?<![\w.%+-])(?<!/@)[a-z0-9][a-z0-9._%+-]{0,63}(?:@| ?\(at\) ?| ?\[at\] ?)""" +
             """(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.| ?\(dot\) ?| ?\[dot\] ?))+[a-z]{2,24}\b""",
     )
     private val SCHEME_URL = Regex("""(?i)\b(?:https?|ftp)://$URL_CHAR+""")
@@ -59,7 +63,12 @@ object EntityFinder {
         val out = ArrayList<EntityMatch>()
         fun free(s: Int, e: Int) = out.none { s < it.end && e > it.start }
 
+        for (m in FEDIVERSE.findAll(text)) {
+            val handle = FediverseHandle.parse(m.value) ?: continue
+            out += EntityMatch(EntityKind.Fediverse, handle.toString(), m.range.first, m.range.last + 1)
+        }
         for (m in EMAIL.findAll(text)) {
+            if (!free(m.range.first, m.range.last + 1)) continue
             val raw = m.value
             val address = raw.replace(" ", "")
                 .replace(Regex("""(?i)\(at\)|\[at\]"""), "@")
