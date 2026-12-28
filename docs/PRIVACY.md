@@ -23,4 +23,4 @@ Android does not give Encircle a screenshot of apps that block screenshots (for 
 
 ## Actions
 
-Encircle only acts when you tap an action. Opening a link, writing an e-mail, dialling, connecting to Wi-Fi or saving a contact hands the data to the respective app, and that app's own privacy policy applies from there.
+Encircle only acts when you tap an action. Opening a link, writing an e-mail, dialling, connecting to Wi-Fi or saving a contact hands the data to the respective app, and that app's own privacy policy applies from there. *Add instance information* opens a GitHub issue form in the browser, filled in with the name of the Fediverse instance, but not the account; nothing is submitted until you send the form.

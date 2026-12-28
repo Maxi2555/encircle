@@ -18,6 +18,8 @@
     <string name="home_try_text">Encircle runs entirely on your device. It searches nothing online and sends no data anywhere. Try it on this paragraph: tap a word, swipe across it or circle it. Links like https://example.org and addresses like hello@example.org are recognized.</string>
     <string name="home_diagnostics_title">Last invocation</string>
     <string name="home_licenses">Encircle is free software under the Apache License 2.0, source code: github.com/Maxi2555/encircle. Barcodes: zxing-cpp (Apache-2.0). Text recognition: Google ML Kit (proprietary, offline on the device). Icons: Material Design Icons (Apache-2.0).</string>
+    <string name="licenses_title">Open source licenses</string>
+    <string name="licenses_close">Close</string>
     <string name="setup_title">Setup</string>
     <string name="setup_ready">Ready</string>
     <string name="setup_ready_summary">Encircle starts with your shortcut.</string>
@@ -150,6 +152,7 @@
     <string name="action_select_all">Select all</string>
     <string name="action_open_link">Open link</string>
     <string name="action_open_in">Open in %s</string>
+    <string name="action_add_instance">Add instance information</string>
     <string name="action_copy_link">Copy link</string>
     <string name="action_write_email">Write email</string>
     <string name="action_copy_address">Copy address</string>

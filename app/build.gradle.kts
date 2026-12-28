@@ -1,7 +1,11 @@
+import javax.inject.Inject
+import org.gradle.process.ExecOperations
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kover)
+    alias(libs.plugins.aboutlibraries)
 }
 
 android {
@@ -99,8 +103,77 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.mlkit.text.recognition)
     implementation(libs.zxing.cpp)
+    implementation(libs.aboutlibraries.compose.m3)
 
     testImplementation(libs.junit)
+}
+
+/** Turns the lists in the fediverse/ submodules into resources and manifest entries. */
+abstract class GenerateFediverseData : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val sources: ConfigurableFileCollection
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val script: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val res: DirectoryProperty
+
+    @get:OutputFile
+    abstract val manifest: RegularFileProperty
+
+    @get:Inject
+    abstract val execOperations: ExecOperations
+
+    @get:Inject
+    abstract val files: FileSystemOperations
+
+    @TaskAction
+    fun generate() {
+        if (sources.any { !it.exists() }) throw GradleException("Fediverse lists are missing. Run: git submodule update --init")
+        val python = if (System.getProperty("os.name").startsWith("Windows")) "python" else "python3"
+        execOperations.exec { commandLine(python, script.get().asFile.path, temporaryDir.path) }
+        files.sync {
+            from(temporaryDir.resolve("res"))
+            into(res)
+        }
+        temporaryDir.resolve("AndroidManifest.xml").copyTo(manifest.get().asFile, overwrite = true)
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val generate = tasks.register<GenerateFediverseData>("generate${variant.name.replaceFirstChar(Char::uppercase)}FediverseData") {
+            val lists = rootProject.layout.projectDirectory.dir("fediverse")
+            sources.from(
+                lists.file("instances/data/stats.ok.json"),
+                lists.file("instances/data/software_taxonomy.json"),
+                lists.file("clients/README.md"),
+                lists.file("extra-instances.txt"),
+                lists.file("packages.txt"),
+            )
+            script = rootProject.layout.projectDirectory.file("scripts/fediverse.py")
+        }
+        variant.sources.res?.addGeneratedSourceDirectory(generate, GenerateFediverseData::res)
+        variant.sources.manifests.addGeneratedManifestFile(generate, GenerateFediverseData::manifest)
+        if (variant.name == "debug") {
+            tasks.withType<Test>().configureEach {
+                val data = generate.flatMap { it.res }
+                inputs.dir(data).withPropertyName("fediverseData").withPathSensitivity(PathSensitivity.RELATIVE)
+                doFirst { (this as Test).systemProperty("fediverse.res", data.get().asFile.path) }
+            }
+        }
+    }
+}
+
+// The list on the licenses page. Entries that are not Gradle dependencies live in config/aboutlibraries.
+aboutLibraries {
+    offlineMode = true
+    collect {
+        configPath = file("../config/aboutlibraries")
+    }
 }
 
 kover {

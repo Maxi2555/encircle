@@ -15,6 +15,8 @@
     <string name="home_try_text">Encircle fonctionne entièrement sur votre appareil. Il ne cherche rien en ligne et n’envoie aucune donnée. Essayez-le sur ce paragraphe\u00A0: touchez un mot, glissez dessus ou entourez-le. Les liens comme https://example.org et les adresses comme bonjour@example.org sont reconnus.</string>
     <string name="home_diagnostics_title">Dernier lancement</string>
     <string name="home_licenses">Encircle est un logiciel libre sous licence Apache 2.0, code source\u00A0: github.com/Maxi2555/encircle. Codes-barres\u00A0: zxing-cpp (Apache-2.0). Reconnaissance de texte\u00A0: Google ML Kit (propriétaire, hors ligne sur l’appareil). Icônes\u00A0: Material Design Icons (Apache-2.0).</string>
+    <string name="licenses_title">Licences open source</string>
+    <string name="licenses_close">Fermer</string>
     <string name="setup_title">Configuration</string>
     <string name="setup_ready">Prêt</string>
     <string name="setup_ready_summary">Encircle se lance avec votre raccourci.</string>
@@ -155,6 +157,7 @@
     <string name="action_select_all">Tout sélectionner</string>
     <string name="action_open_link">Ouvrir le lien</string>
     <string name="action_open_in">Ouvrir dans %s</string>
+    <string name="action_add_instance">Ajouter des infos sur l’instance</string>
     <string name="action_copy_link">Copier le lien</string>
     <string name="action_write_email">Écrire un e-mail</string>
     <string name="action_copy_address">Copier l’adresse</string>

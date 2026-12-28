@@ -1,0 +1,11 @@
+{
+  "uniqueId": "data:hitchhikers-guide",
+  "developers": [],
+  "artifactVersion": "",
+  "name": "The Hitchhiker's Guide to the Fediverse",
+  "description": "Known Fediverse instances and the software they run",
+  "website": "https://github.com/thanksstevenkim/the-hitchhikers-guide-to-the-fediverse",
+  "licenses": [
+    "MIT-hitchhikers-guide"
+  ]
+}

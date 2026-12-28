@@ -15,6 +15,8 @@
     <string name="home_try_text">Encircle läuft komplett auf dem Gerät. Es sucht nichts im Netz und schickt keine Daten weg. Probier es an diesem Absatz aus: Tippe auf ein Wort, wische quer darüber oder kreise ihn ein. Links wie https://example.org und Adressen wie hallo@example.org werden erkannt.</string>
     <string name="home_diagnostics_title">Letzter Aufruf</string>
     <string name="home_licenses">Encircle ist freie Software unter der Apache-Lizenz 2.0, Quellcode: github.com/Maxi2555/encircle. Barcodes: zxing-cpp (Apache-2.0). Texterkennung: Google ML Kit (proprietär, offline auf dem Gerät). Icons: Material Design Icons (Apache-2.0).</string>
+    <string name="licenses_title">Open-Source-Lizenzen</string>
+    <string name="licenses_close">Schließen</string>
     <string name="setup_title">Einrichtung</string>
     <string name="setup_ready">Bereit</string>
     <string name="setup_ready_summary">Encircle startet über deinen Kurzbefehl.</string>
@@ -147,6 +149,7 @@
     <string name="action_select_all">Alles auswählen</string>
     <string name="action_open_link">Link öffnen</string>
     <string name="action_open_in">In %s öffnen</string>
+    <string name="action_add_instance">Instanz-Info ergänzen</string>
     <string name="action_copy_link">Link kopieren</string>
     <string name="action_write_email">E-Mail schreiben</string>
     <string name="action_copy_address">Adresse kopieren</string>

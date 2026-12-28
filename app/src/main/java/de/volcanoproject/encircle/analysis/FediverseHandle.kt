@@ -8,13 +8,15 @@ import java.util.Locale
 /** A Fediverse account (`@name@instance`) or community (`!name@instance`). */
 data class FediverseHandle(val name: String, val instance: String, val isCommunity: Boolean) {
 
-    /** Whether the instance runs Lemmy or something compatible, as far as its name tells; there is no network to ask. */
-    val isThreadiverse get() = isCommunity || instance in LEMMY_INSTANCES || LEMMY_PREFIXES.any { instance.startsWith(it) }
-
-    val url get() = "https://$instance/" + when {
-        isCommunity -> "c/$name"
-        isThreadiverse -> "u/$name"
-        else -> "@$name"
+    /** The page of the account or community on its instance; Mastodon's form if [software] is unknown. */
+    fun url(software: FediverseSoftware?): String = "https://$instance/" + when (software?.family) {
+        "lemmy", "piefed" -> if (isCommunity) "c/$name" else "u/$name"
+        "mbin" -> if (isCommunity) "m/$name" else "u/$name"
+        "peertube" -> if (isCommunity) "c/$name" else "a/$name"
+        "friendica" -> "profile/$name"
+        "pleroma" -> "users/$name"
+        "pixelfed" -> name
+        else -> if (isCommunity) "c/$name" else "@$name"
     }
 
     override fun toString() = (if (isCommunity) "!" else "@") + "$name@$instance"
@@ -25,13 +27,5 @@ data class FediverseHandle(val name: String, val instance: String, val isCommuni
         fun parse(text: String): FediverseHandle? = HANDLE.matchEntire(text)?.destructured?.let { (sigil, name, instance) ->
             FediverseHandle(name, instance.lowercase(Locale.ROOT), isCommunity = sigil == "!")
         }
-
-        private val LEMMY_PREFIXES = listOf("lemmy.", "feddit.")
-        private val LEMMY_INSTANCES = setOf(
-            "ani.social", "aussie.zone", "awful.systems", "beehaw.org", "discuss.online", "discuss.tchncs.de", "hexbear.net",
-            "infosec.pub", "jlai.lu", "lemdro.id", "leminal.space", "lemmings.world", "lemmygrad.ml", "lemy.lol", "mander.xyz",
-            "midwest.social", "pawb.social", "programming.dev", "reddthat.com", "sh.itjust.works", "slrpnk.net", "sopuli.xyz",
-            "startrek.website", "szmer.info", "thelemmy.club", "ttrpg.network",
-        )
     }
 }

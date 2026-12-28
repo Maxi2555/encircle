@@ -31,6 +31,7 @@ import de.volcanoproject.encircle.analysis.DetectedCode
 import de.volcanoproject.encircle.analysis.EntityFinder
 import de.volcanoproject.encircle.analysis.EntityKind
 import de.volcanoproject.encircle.analysis.EntityMatch
+import de.volcanoproject.encircle.analysis.FediverseDirectory
 import de.volcanoproject.encircle.analysis.FediverseHandle
 import de.volcanoproject.encircle.analysis.LayoutBuilder
 import de.volcanoproject.encircle.analysis.RawLine
@@ -709,15 +710,24 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
     private fun fediverseActions(value: String, primary: Boolean): List<OverlayAction> = buildList {
         val handle = FediverseHandle.parse(value)
         if (handle != null) {
-            val app = SystemActions.fediverseApp(context, handle)
-            if (app != null) {
-                add(OverlayAction(str(R.string.action_open_in, app.label), R.drawable.ic_open, primary) {
-                    launchExternal { SystemActions.launch(context, app.intent) || SystemActions.openUri(context, handle.url) }
+            val directory = FediverseDirectory.get(context)
+            val software = directory.softwareOf(handle.instance)
+            val url = handle.url(software)
+            val clients = software?.let(directory::clientsFor).orEmpty()
+            val apps = SystemActions.fediverseApps(context, url, clients, preferMastodon = software?.family == "mastodon")
+            apps.take(MAX_FEDIVERSE_APPS).forEachIndexed { i, app ->
+                add(OverlayAction(str(R.string.action_open_in, app.label), R.drawable.ic_open, primary && i == 0) {
+                    launchExternal { SystemActions.launch(context, app.intent) || SystemActions.openUri(context, url) }
                 })
             }
-            add(OverlayAction(str(R.string.action_open_link), R.drawable.ic_link, primary && app == null) {
-                launchExternal { SystemActions.openUri(context, handle.url) }
+            add(OverlayAction(str(R.string.action_open_link), R.drawable.ic_link, primary && apps.isEmpty()) {
+                launchExternal { SystemActions.openUri(context, url) }
             })
+            if (software == null) {
+                add(OverlayAction(str(R.string.action_add_instance), R.drawable.ic_add) {
+                    launchExternal { SystemActions.openUri(context, ADD_INSTANCE_URL + handle.instance) }
+                })
+            }
         }
         add(OverlayAction(str(R.string.action_copy_address), R.drawable.ic_copy) { copy(value) })
     }
@@ -818,6 +828,11 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
     companion object {
         private const val TAG = "Overlay"
         private const val OCR_TIMEOUT_MS = 6000L
+        private const val MAX_FEDIVERSE_APPS = 3
+
+        /** The issue form in .github/ISSUE_TEMPLATE, filled in with the instance that follows. */
+        private const val ADD_INSTANCE_URL =
+            "https://github.com/Maxi2555/encircle/issues/new?template=fediverse_instance.yml&instance="
 
         /** Below this zoom, enlarging shows the engines nothing the first scan did not. */
         private const val RESCAN_ZOOM = 1.3f

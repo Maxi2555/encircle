@@ -45,6 +45,8 @@ OCR engines report text in their own structure, which often does not match what 
 
 Searches each paragraph's text for links (with scheme, `www.` or a bare domain with a known TLD), e-mail addresses (including `(at)`/`(dot)` spelling), Fediverse handles (`@name@instance`, `!community@instance`), phone numbers (not dates or amounts) and IBANs (with checksum). Links that wrap at a line end are joined. Matches map back to word indices, so the UI can underline them and select them as one unit.
 
+`FediverseDirectory` looks up what a handle's instance runs and which Android apps fit, in two bundled lists, so the app needs no network access. The originals are linked as git submodules in `fediverse/`. Every build turns them into resources and manifest entries with `scripts/fediverse.py`, and Dependabot opens a pull request when they change. The software also decides what the link to an account looks like. Only apps that are installed and accept that link are offered; Mastodon is the fallback because it looks up any profile link.
+
 ### `analysis/TextLayout`
 
 The selection model: words in reading order with line and paragraph indices, plus helpers for word hit-testing, sentence detection (abbreviation-aware) and turning a selection back into clean text (reflowing lines, removing end-of-line hyphenation, keeping list breaks).

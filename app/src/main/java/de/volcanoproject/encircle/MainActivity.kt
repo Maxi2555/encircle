@@ -30,6 +30,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,6 +45,7 @@ import de.volcanoproject.encircle.assist.AssistService
 import de.volcanoproject.encircle.setup.AssistantSetup
 import de.volcanoproject.encircle.setup.SetupStatus
 import de.volcanoproject.encircle.ui.EncircleTheme
+import de.volcanoproject.encircle.ui.Licenses
 import de.volcanoproject.encircle.ui.LogoRing
 import de.volcanoproject.encircle.ui.Onboarding
 import de.volcanoproject.encircle.ui.SetupSteps
@@ -51,6 +53,7 @@ import de.volcanoproject.encircle.ui.SetupSteps
 class MainActivity : ComponentActivity() {
     private var setup by mutableStateOf<SetupStatus?>(null)
     private var onboardingDone by mutableStateOf(true)
+    private var showLicenses by mutableStateOf(false)
     private var diagnostics by mutableStateOf(emptyList<Diagnostics.Entry>())
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -62,8 +65,14 @@ class MainActivity : ComponentActivity() {
             EncircleTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
                     // First start: the full-screen tutorial, then the start page.
-                    Crossfade(targetState = onboardingDone, animationSpec = tween(450), label = "onboarding") { done ->
-                        if (!done) {
+                    Crossfade(
+                        targetState = onboardingDone to showLicenses,
+                        animationSpec = tween(450),
+                        label = "onboarding",
+                    ) { (done, licenses) ->
+                        if (licenses) {
+                            Licenses(onClose = { showLicenses = false })
+                        } else if (!done) {
                             setup?.let { status ->
                                 Onboarding(
                                     status = status,
@@ -81,6 +90,7 @@ class MainActivity : ComponentActivity() {
                                 onOpenAssistant = { SystemActions.openAssistSettings(this) },
                                 onOpenSettings = { SystemActions.openSettings(this, it) },
                                 onTry = ::tryOverlay,
+                                onLicenses = { showLicenses = true },
                             )
                         }
                     }
@@ -123,6 +133,7 @@ private fun SetupScreen(
     onOpenAssistant: () -> Unit,
     onOpenSettings: (actions: List<String>) -> Unit,
     onTry: () -> Unit,
+    onLicenses: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val resources = LocalResources.current
@@ -197,6 +208,7 @@ private fun SetupScreen(
             style = MaterialTheme.typography.bodySmall,
             color = scheme.onSurfaceVariant,
         )
+        TextButton(onClick = onLicenses) { Text(stringResource(R.string.licenses_title)) }
         Spacer(Modifier.height(16.dp))
     }
 }

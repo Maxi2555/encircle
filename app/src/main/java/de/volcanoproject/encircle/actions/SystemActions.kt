@@ -9,6 +9,7 @@ import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.Uri
 import android.net.wifi.WifiNetworkSuggestion
@@ -20,7 +21,7 @@ import android.util.Log
 import androidx.core.content.FileProvider
 import de.volcanoproject.encircle.R
 import de.volcanoproject.encircle.analysis.CodeContent
-import de.volcanoproject.encircle.analysis.FediverseHandle
+import de.volcanoproject.encircle.analysis.FediverseClient
 import java.io.File
 
 /** Thin wrappers around the system intents the overlay can fire. Each returns false if nothing handled it. */
@@ -28,10 +29,7 @@ object SystemActions {
     private const val TAG = "SystemActions"
     private const val SHARED_DIR = "shared"
 
-    // Also listed under <queries> in the manifest, or they would look as if they were not installed.
     private const val MASTODON = "org.joinmastodon.android"
-    private const val VOYAGER = "app.vger.voyager"
-    private const val JERBOA = "com.jerboa"
     private const val SHARED_MAX_AGE_MS = 60 * 60 * 1000L
 
     fun copyText(context: Context, text: String, label: String = context.getString(R.string.clip_text), sensitive: Boolean = false) {
@@ -59,20 +57,18 @@ object SystemActions {
 
     class AppTarget(val label: String, val intent: Intent)
 
-    /** The installed app that suits the handle's instance, or null. */
-    fun fediverseApp(context: Context, handle: FediverseHandle): AppTarget? {
-        val view = Intent(Intent.ACTION_VIEW, Uri.parse(handle.url))
-        val candidates = buildList {
-            if (handle.isThreadiverse) {
-                add(Intent(view).setPackage(VOYAGER))
-                add(Intent(view).setPackage(JERBOA))
-            }
-            // Mastodon declares links to its own instances only, but looks up any profile link it is handed.
-            add(Intent(view).setClassName(MASTODON, "$MASTODON.MainActivity"))
-        }
+    /** Installed apps from [clients] that open [url]; Mastodon if there are none or if [preferMastodon] is set. */
+    fun fediverseApps(context: Context, url: String, clients: List<FediverseClient>, preferMastodon: Boolean): List<AppTarget> {
+        val view = Intent(Intent.ACTION_VIEW, Uri.parse(url))
         val pm = context.packageManager
-        return candidates.firstNotNullOfOrNull { intent ->
-            pm.resolveActivity(intent, 0)?.let { AppTarget(it.activityInfo.applicationInfo.loadLabel(pm).toString(), intent) }
+        fun target(intent: Intent) = pm.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
+            ?.let { AppTarget(it.activityInfo.applicationInfo.loadLabel(pm).toString(), intent) }
+        // Mastodon declares links to its own instances only, but looks up any profile link it is handed.
+        val mastodon = Intent(view).setClassName(MASTODON, "$MASTODON.MainActivity")
+        val matching = clients.filter { it.packageName != MASTODON }.mapNotNull { target(Intent(view).setPackage(it.packageName)) }
+        return when {
+            preferMastodon -> listOfNotNull(target(mastodon)) + matching
+            else -> matching.ifEmpty { listOfNotNull(target(mastodon)) }
         }
     }
 

@@ -17,6 +17,20 @@ updates:
         patterns: ["org.jetbrains.kotlin*", "org.jetbrains.kotlinx*"]
     open-pull-requests-limit: 5
 
+  # The Fediverse lists in fediverse/.
+  - package-ecosystem: gitsubmodule
+    directory: /
+    target-branch: beta
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+      include: scope
+    labels: [dependencies]
+    groups:
+      fediverse-lists:
+        patterns: ["*"]
+
   - package-ecosystem: github-actions
     directory: /
     target-branch: beta

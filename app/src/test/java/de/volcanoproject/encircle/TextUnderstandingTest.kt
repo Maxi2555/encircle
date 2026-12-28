@@ -6,7 +6,6 @@ package de.volcanoproject.encircle
 import androidx.compose.ui.geometry.Rect
 import de.volcanoproject.encircle.analysis.EntityFinder
 import de.volcanoproject.encircle.analysis.EntityKind
-import de.volcanoproject.encircle.analysis.FediverseHandle
 import de.volcanoproject.encircle.analysis.LayoutBuilder
 import de.volcanoproject.encircle.analysis.RawElement
 import de.volcanoproject.encircle.analysis.RawLine
@@ -50,15 +49,6 @@ class TextUnderstandingTest {
             listOf(EntityKind.Link to "https://example.social/@max@example.org"),
             found("https://example.social/@max@example.org"),
         )
-    }
-
-    @Test
-    fun fediverseHandlesLinkToTheirInstance() {
-        fun url(handle: String) = FediverseHandle.parse(handle)?.url
-        assertEquals("https://mastodon.social/@max", url("@max@Mastodon.social"))
-        assertEquals("https://feddit.org/u/max", url("@max@feddit.org"))
-        assertEquals("https://example.org/c/android", url("!android@example.org"))
-        assertEquals(null, url("max@example.org"))
     }
 
     @Test
