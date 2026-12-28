@@ -29,6 +29,8 @@ class DetectedCode(
         corners.maxOf { it.x }, corners.maxOf { it.y },
     )
     val center: Offset get() = bounds.center
+
+    fun withId(id: Int) = DetectedCode(id, formatName, isMatrix, raw, corners, content)
 }
 
 sealed interface CodeContent {

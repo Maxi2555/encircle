@@ -17,7 +17,10 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.get
@@ -28,15 +31,21 @@ import de.volcanoproject.encircle.analysis.DetectedCode
 import de.volcanoproject.encircle.analysis.EntityFinder
 import de.volcanoproject.encircle.analysis.EntityKind
 import de.volcanoproject.encircle.analysis.EntityMatch
-import de.volcanoproject.encircle.analysis.TextEntity
+import de.volcanoproject.encircle.analysis.LayoutBuilder
+import de.volcanoproject.encircle.analysis.RawLine
+import de.volcanoproject.encircle.analysis.ScanMerge
+import de.volcanoproject.encircle.analysis.ScanSource
 import de.volcanoproject.encircle.analysis.ScreenAnalyzer
+import de.volcanoproject.encircle.analysis.TextEntity
 import de.volcanoproject.encircle.analysis.TextLayout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -63,6 +72,9 @@ sealed interface Selection {
 
 enum class Handle { Start, End }
 
+/** What a closer look added, revealed from [center] outwards. */
+class Reveal(val words: Set<Int>, val entities: Set<Int>, val codes: Set<Int>, val center: Offset, val reach: Float)
+
 class OverlayAction(
     val label: String,
     @param:DrawableRes val icon: Int,
@@ -81,7 +93,12 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
     private var analysis: Job? = null
     private var timeout: Job? = null
     private var feedbackJob: Job? = null
+    private var rescan: Job? = null
     private var pixels: Bitmap? = null
+    private var rawLines: List<RawLine> = emptyList()
+
+    private class ScannedArea(val area: Rect, val zoom: Float)
+    private val scanned = ArrayList<ScannedArea>()
 
     var sessionId by mutableIntStateOf(0); private set
     var image by mutableStateOf<ImageBitmap?>(null); private set
@@ -92,6 +109,9 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
     /** Links, addresses, numbers found in the text; shown underlined and selected as one unit. */
     var entities by mutableStateOf<List<TextEntity>>(emptyList()); private set
     var codesReady by mutableStateOf(false); private set
+
+    /** Null while there are only the results of the first scan. */
+    var reveal by mutableStateOf<Reveal?>(null); private set
     var selection by mutableStateOf<Selection>(Selection.None); private set
     var feedback by mutableStateOf<String?>(null); private set
     var exiting by mutableStateOf(false); private set
@@ -100,10 +120,24 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
     val trail = mutableStateListOf<Offset>()
     var strokeActive by mutableStateOf(false); private set
 
-    // Mapping between view and screenshot coordinates, kept current by the UI.
-    var origin by mutableStateOf(Offset.Zero)
-    var scale by mutableFloatStateOf(1f)
+    // Mapping between view and screenshot coordinates at zoom 1, kept current by the UI.
+    var baseOrigin by mutableStateOf(Offset.Zero)
+    var baseScale by mutableFloatStateOf(1f)
     var density = 1f
+
+    internal var viewport by mutableStateOf(Viewport()); private set
+
+    /** Set when a pinch ends close to the original size; the UI then animates [snapHome]. */
+    var snapping by mutableStateOf(false); private set
+    private var snapFrom = Viewport()
+
+    /** A finger is drawing or moving a handle, so word indices must stay as they are. */
+    private var dragging by mutableStateOf(false)
+    private var selectionBeforeDrag: Selection = Selection.None
+
+    val scale get() = baseScale * viewport.zoom
+    val origin get() = baseOrigin + viewport.pan
+    private val frame get() = image?.let { Size(it.width * baseScale, it.height * baseScale) } ?: Size.Zero
     var haptics: (Int) -> Unit = {}
 
     val analyzing get() = image != null && !(textReady && codesReady)
@@ -154,10 +188,11 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
         analysis = scope.launch {
             val soft = withContext(Dispatchers.Default) { ScreenAnalyzer.softwareCopy(bitmap) }
             pixels = soft
+            val source = ScanSource(soft)
             launch {
                 val t0 = SystemClock.elapsedRealtime()
                 codes = try {
-                    ScreenAnalyzer.scanCodes(soft, context.resources).also {
+                    ScreenAnalyzer.scanCodes(source, context.resources).also {
                         val ms = SystemClock.elapsedRealtime() - t0
                         Diagnostics.put(context, Diagnostics.Key.Codes, Diagnostics.Event.CodesFound, it.size, ms)
                     }
@@ -172,32 +207,50 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
             }
             launch {
                 val t0 = SystemClock.elapsedRealtime()
-                layout = try {
-                    val result = withTimeoutOrNull(OCR_TIMEOUT_MS) { ScreenAnalyzer.recognizeText(soft) }
+                try {
+                    val result = withTimeoutOrNull(OCR_TIMEOUT_MS) {
+                        val lines = ScreenAnalyzer.recognizeText(source)
+                        withContext(Dispatchers.Default) { readText(lines) }
+                    }
                     val ms = SystemClock.elapsedRealtime() - t0
                     if (result == null) {
                         Diagnostics.put(context, Diagnostics.Key.TextRecognition, Diagnostics.Event.TimedOut, ms)
-                        TextLayout.EMPTY
                     } else {
-                        Diagnostics.put(context, Diagnostics.Key.TextRecognition, Diagnostics.Event.WordsFound, result.words.size, ms)
-                        entities = withContext(Dispatchers.Default) { EntityFinder.find(result) }
-                        result
+                        Diagnostics.put(context, Diagnostics.Key.TextRecognition, Diagnostics.Event.WordsFound, result.layout.words.size, ms)
+                        show(result)
                     }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     Log.w(TAG, "ocr failed", e)
                     Diagnostics.putError(context, Diagnostics.Key.TextRecognition, e)
-                    TextLayout.EMPTY
                 }
                 textReady = true
             }
         }
     }
 
+    private class ReadText(val lines: List<RawLine>, val layout: TextLayout, val entities: List<TextEntity>)
+
+    private fun readText(lines: List<RawLine>): ReadText {
+        val built = LayoutBuilder.build(lines)
+        return ReadText(lines, built, EntityFinder.find(built))
+    }
+
+    private fun show(text: ReadText) {
+        rawLines = text.lines
+        layout = text.layout
+        entities = text.entities
+    }
+
     private fun clearAnalysis() {
-        analysis?.cancel()
+        analysis?.cancel(); rescan?.cancel()
         pixels = null
+        rawLines = emptyList()
+        scanned.clear()
+        reveal = null
+        viewport = Viewport(); snapping = false
+        dragging = false; selectionBeforeDrag = Selection.None
         layout = TextLayout.EMPTY; textReady = false
         codes = emptyList(); codesReady = false
         entities = emptyList()
@@ -226,7 +279,105 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
 
     fun finishNow() = finish()
 
+    // ---------------------------------------------------------------- zoom
+
+    fun onZoomStart() {
+        rescan?.cancel()
+        snapping = false
+    }
+
+    fun onZoom(from: Offset, to: Offset, factor: Float) {
+        viewport = viewport.transform(from - baseOrigin, to - baseOrigin, factor, frame)
+    }
+
+    fun onZoomEnd() {
+        if (!viewport.isNearHome) {
+            lookCloser()
+        } else if (viewport != Viewport()) {
+            snapFrom = viewport
+            snapping = true
+            haptics(HapticFeedbackConstants.CLOCK_TICK)
+        }
+    }
+
+    fun snapHome(t: Float) {
+        if (!snapping) return
+        viewport = Viewport.between(snapFrom, Viewport(), t)
+        if (t >= 1f) {
+            viewport = Viewport()
+            snapping = false
+        }
+    }
+
+    private fun lookCloser() {
+        val zoom = viewport.zoom
+        if (zoom < RESCAN_ZOOM) return
+        val visible = viewport.visible(frame)
+        val area = Rect(visible.topLeft / baseScale, visible.bottomRight / baseScale)
+        val tolerance = area.minDimension * SCANNED_TOLERANCE
+        if (scanned.any { it.zoom * SAME_ZOOM >= zoom && it.area.inflate(tolerance).run { contains(area.topLeft) && contains(area.bottomRight) } }) return
+        rescan = scope.launch {
+            delay(RESCAN_DELAY_MS)
+            analysis?.join()
+            val whole = pixels ?: return@launch
+            val source = withContext(Dispatchers.Default) { ScreenAnalyzer.enlarge(whole, area) }
+            val foundCodes = async { attempt { ScreenAnalyzer.scanCodes(source, context.resources) } }
+            val foundLines = attempt { withTimeoutOrNull(OCR_TIMEOUT_MS) { ScreenAnalyzer.recognizeText(source) } }
+            val newCodes = foundCodes.await()
+
+            val oldLayout = layout
+            val oldLines = rawLines
+            val (text, fresh) = withContext(Dispatchers.Default) {
+                val screen = Rect(0f, 0f, whole.width.toFloat(), whole.height.toFloat())
+                val merged = readText(ScanMerge.text(oldLines, foundLines.orEmpty(), area, screen))
+                merged to ScanMerge.freshWords(oldLayout, merged.layout)
+            }
+            snapshotFlow { dragging }.first { !it }
+            // Only now, so that an area whose results were dropped by a new pinch is scanned again.
+            if (foundLines != null && newCodes != null) scanned += ScannedArea(area, zoom)
+            publish(text, fresh, ScanMerge.codes(codes, newCodes.orEmpty()), area)
+        }
+    }
+
+    private fun publish(text: ReadText, fresh: Set<Int>, allCodes: List<DetectedCode>, area: Rect) {
+        val freshCodes = allCodes.drop(codes.size).mapTo(HashSet()) { it.id }
+        if (fresh.isEmpty() && freshCodes.isEmpty()) return
+        if (fresh.isNotEmpty()) {
+            (selection as? Selection.Words)?.let { s ->
+                val ids = ScanMerge.carryOver(s.ids, layout, text.layout, fresh)
+                selection = if (ids.isEmpty()) Selection.None else Selection.Words(ids)
+            }
+            show(text)
+        }
+        if (freshCodes.isNotEmpty()) codes = allCodes
+        val freshEntities = entities.indices.filterTo(HashSet()) { n -> entities[n].words.any { it in fresh } }
+        reveal = Reveal(fresh, freshEntities, freshCodes, area.center, (area.bottomRight - area.center).getDistance())
+    }
+
+    private suspend fun <T> attempt(block: suspend () -> T): T? = try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(TAG, "rescan failed", e)
+        null
+    }
+
     // ---------------------------------------------------------------- gestures
+
+    private fun beginDrag() {
+        selectionBeforeDrag = selection
+        dragging = true
+    }
+
+    /** A second finger turned the stroke or handle drag into a pinch. */
+    fun cancelDrag() {
+        if (!dragging) return
+        strokeActive = false
+        fixedEnd = -1
+        selection = selectionBeforeDrag
+        dragging = false
+    }
 
     fun onTap(view: Offset) {
         val p = toImage(view)
@@ -265,6 +416,7 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
     private var strokeAnchor: Int? = null
 
     fun onStrokeStart(view: Offset) {
+        beginDrag()
         val p = toImage(view)
         trail.clear()
         trail.add(p)
@@ -291,6 +443,11 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
 
     fun onStrokeEnd() {
         strokeActive = false
+        selectAlongTrail()
+        dragging = false
+    }
+
+    private fun selectAlongTrail() {
         val pts = trail.toList()
         if (pts.size < 2) return
         val shape = StrokeShape(pts, density / scale)
@@ -385,6 +542,7 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
 
     fun onHandleDragStart(handle: Handle) {
         val sel = selection as? Selection.Words ?: return
+        beginDrag()
         fixedEnd = if (handle == Handle.Start) sel.last else sel.first
         haptics(gestureStart())
     }
@@ -403,6 +561,7 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
 
     fun onHandleDragEnd() {
         fixedEnd = -1
+        dragging = false
     }
 
     // ---------------------------------------------------------------- selection helpers
@@ -423,7 +582,7 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
      */
     fun isOnLight(outline: List<Offset>, margin: Float): Boolean? {
         val bmp = pixels ?: return null
-        val ring = expandPolygon(outline, dp(margin))
+        val ring = expandPolygon(outline, margin * density / baseScale)
         val samples = 32
         var light = 0f
         for (k in 0 until samples) {
@@ -641,6 +800,15 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
     companion object {
         private const val TAG = "Overlay"
         private const val OCR_TIMEOUT_MS = 6000L
+
+        /** Below this zoom, enlarging shows the engines nothing the first scan did not. */
+        private const val RESCAN_ZOOM = 1.3f
+
+        /** Zooming in several steps scans once. */
+        private const val RESCAN_DELAY_MS = 250L
+
+        private const val SAME_ZOOM = 1.2f
+        private const val SCANNED_TOLERANCE = 0.05f
 
         /** Finger travel between two texture ticks while drawing. */
         private const val STROKE_TICK_DP = 12f

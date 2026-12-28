@@ -5,6 +5,7 @@ package de.volcanoproject.encircle.analysis
 
 import android.content.res.Resources
 import android.graphics.Bitmap
+import android.graphics.Matrix
 import android.util.Log
 import androidx.annotation.StringRes
 import androidx.compose.ui.geometry.Offset
@@ -26,7 +27,14 @@ import kotlinx.coroutines.withContext
 import zxingcpp.BarcodeReader
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlin.math.ceil
+import kotlin.math.min
 import android.graphics.Rect as AndroidRect
+
+/** An image to scan: the screenshot, or a part of it at [offset] enlarged by [factor]. */
+class ScanSource(val bitmap: Bitmap, private val offset: Offset = Offset.Zero, private val factor: Float = 1f) {
+    fun toScreenshot(p: Offset) = p / factor + offset
+}
 
 /**
  * On-device screen understanding: ML Kit for text, zxing-cpp for every barcode symbology.
@@ -66,10 +74,10 @@ object ScreenAnalyzer {
 
     fun warmUp() {
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
-            val tiny = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
+            val tiny = ScanSource(Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888))
             runCatching { recognizeText(tiny) }.onFailure { Log.w(TAG, "OCR warm-up failed", it) }
             runCatching { scanCodes(tiny) }.onFailure { Log.w(TAG, "Barcode warm-up failed", it) }
-            tiny.recycle()
+            tiny.bitmap.recycle()
         }
     }
 
@@ -77,18 +85,29 @@ object ScreenAnalyzer {
     fun softwareCopy(bitmap: Bitmap): Bitmap =
         if (bitmap.config == Bitmap.Config.ARGB_8888) bitmap else bitmap.copy(Bitmap.Config.ARGB_8888, false)
 
-    suspend fun recognizeText(bitmap: Bitmap): TextLayout {
-        val text = textRecognizer.process(InputImage.fromBitmap(bitmap, 0)).await()
-        return withContext(Dispatchers.Default) { text.toLayout() }
+    /** Both engines miss small print and codes that they do read once enlarged, even though no detail is added. */
+    fun enlarge(bitmap: Bitmap, area: Rect): ScanSource {
+        val x = area.left.toInt().coerceIn(0, bitmap.width - 1)
+        val y = area.top.toInt().coerceIn(0, bitmap.height - 1)
+        val w = ceil(area.right).toInt().coerceIn(x + 1, bitmap.width) - x
+        val h = ceil(area.bottom).toInt().coerceIn(y + 1, bitmap.height) - y
+        val factor = min(bitmap.width / w.toFloat(), bitmap.height / h.toFloat())
+        val matrix = Matrix().apply { setScale(factor, factor) }
+        return ScanSource(Bitmap.createBitmap(bitmap, x, y, w, h, matrix, true), Offset(x.toFloat(), y.toFloat()), factor)
+    }
+
+    suspend fun recognizeText(source: ScanSource): List<RawLine> {
+        val text = textRecognizer.process(InputImage.fromBitmap(source.bitmap, 0)).await()
+        return withContext(Dispatchers.Default) { text.toLines(source) }
     }
 
     /** [res] translates format names such as "QR code"; the warm-up passes none and gets English. */
-    suspend fun scanCodes(bitmap: Bitmap, res: Resources? = null): List<DetectedCode> = withContext(Dispatchers.Default) {
-        val results = barcodeLock.withLock { barcodeReader.read(bitmap, AndroidRect(), 0) }
+    suspend fun scanCodes(source: ScanSource, res: Resources? = null): List<DetectedCode> = withContext(Dispatchers.Default) {
+        val results = barcodeLock.withLock { barcodeReader.read(source.bitmap, AndroidRect(), 0) }
         results.mapIndexedNotNull { i, r ->
             val pos = r.position
             val corners = listOf(pos.topLeft, pos.topRight, pos.bottomRight, pos.bottomLeft)
-                .map { Offset(it.x.toFloat(), it.y.toFloat()) }
+                .map { source.toScreenshot(Offset(it.x.toFloat(), it.y.toFloat())) }
             val raw = r.text?.takeIf { it.isNotBlank() }
                 ?: r.bytes?.takeIf { it.isNotEmpty() }?.joinToString(" ") { "%02X".format(it) }
                 ?: return@mapIndexedNotNull null
@@ -140,15 +159,16 @@ object ScreenAnalyzer {
         else -> if (f.name.startsWith("DATA_BAR")) "GS1 DataBar" else label(res, R.string.format_barcode, "Barcode")
     }
 
-    private fun Text.toLayout(): TextLayout = LayoutBuilder.build(
-        textBlocks.flatMapIndexed { bi, b ->
-            b.lines.map { l ->
-                RawLine(l.elements.mapNotNull { e -> e.boundingBox?.let { RawElement(e.text, it.toRect()) } }, bi)
-            }
-        },
-    )
+    private fun Text.toLines(source: ScanSource): List<RawLine> = textBlocks.flatMapIndexed { bi, b ->
+        b.lines.map { l ->
+            RawLine(l.elements.mapNotNull { e -> e.boundingBox?.let { RawElement(e.text, it.toScreenshot(source), e.confidence) } }, bi)
+        }
+    }
 
-    private fun AndroidRect.toRect() = Rect(left.toFloat(), top.toFloat(), right.toFloat(), bottom.toFloat())
+    private fun AndroidRect.toScreenshot(source: ScanSource) = Rect(
+        source.toScreenshot(Offset(left.toFloat(), top.toFloat())),
+        source.toScreenshot(Offset(right.toFloat(), bottom.toFloat())),
+    )
 
     private suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { cont ->
         addOnCompleteListener(Runnable::run) { task ->

@@ -9,7 +9,8 @@
     <string name="home_usage_4">Einkreisen markiert alles im Kreis. Ohne Text wird der Bereich als Bild ausgewählt.</string>
     <string name="home_usage_5">Die Griffe an der Auswahl verschieben Anfang und Ende.</string>
     <string name="home_usage_6">Erkannte QR- und Barcodes leuchten auf. Antippen zeigt Inhalt und Aktionen.</string>
-    <string name="home_usage_7">Die Leiste unten lässt sich nach oben schieben, um verdeckte Inhalte zu sehen. Ganz nach oben hinausschieben oder Zurück schließt Encircle.</string>
+    <string name="home_usage_7">Mit zwei Fingern lässt sich der Bildschirm zoomen und verschieben. Vergrößert werden kleine Texte und Codes erneut gelesen, verkleinert sind die Ränder besser erreichbar.</string>
+    <string name="home_usage_8">Die Leiste unten lässt sich nach oben schieben, um verdeckte Inhalte zu sehen. Ganz nach oben hinausschieben oder Zurück schließt Encircle.</string>
     <string name="home_try_title">Zum Testen</string>
     <string name="home_try_text">Encircle läuft komplett auf dem Gerät. Es sucht nichts im Netz und schickt keine Daten weg. Probier es an diesem Absatz aus: Tippe auf ein Wort, wische quer darüber oder kreise ihn ein. Links wie https://example.org und Adressen wie hallo@example.org werden erkannt.</string>
     <string name="home_diagnostics_title">Letzter Aufruf</string>
