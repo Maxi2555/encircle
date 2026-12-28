@@ -34,6 +34,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -72,6 +74,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.MutableState
@@ -100,11 +103,13 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
@@ -154,7 +159,7 @@ fun OverlayScreen(c: OverlayController) {
     SideEffect {
         c.haptics = { view.performHapticFeedback(it) }
         c.density = density.density
-        if (img != null && displayWidth > 0f) c.scale = displayWidth / img.width
+        if (img != null && displayWidth > 0f) c.baseScale = displayWidth / img.width
     }
 
     val appear = remember { Animatable(0f) }
@@ -190,6 +195,9 @@ fun OverlayScreen(c: OverlayController) {
         // The frame stays while the screen is being read; once it has been read, it flashes and winds back.
         if (img == null || c.analyzing) finish.snapTo(0f) else finish.animateTo(1f, tween(FINISH_MS, easing = LinearEasing))
     }
+    LaunchedEffect(c.snapping) {
+        if (c.snapping) animate(0f, 1f, animationSpec = tween(180, easing = FastOutSlowInEasing)) { t, _ -> c.snapHome(t) }
+    }
     LaunchedEffect(c.exiting) {
         if (c.exiting) {
             exit.animateTo(1f, tween(190, easing = FastOutLinearInEasing))
@@ -207,7 +215,7 @@ fun OverlayScreen(c: OverlayController) {
             .onGloballyPositioned { coords ->
                 val loc = IntArray(2)
                 view.getLocationOnScreen(loc)
-                c.origin = -(Offset(loc[0].toFloat(), loc[1].toFloat()) + coords.positionInRoot())
+                c.baseOrigin = -(Offset(loc[0].toFloat(), loc[1].toFloat()) + coords.positionInRoot())
             }
             .graphicsLayer {
                 // Fading reveals the live app underneath, which looks identical to the screenshot.
@@ -223,8 +231,8 @@ fun OverlayScreen(c: OverlayController) {
                 scaleY = k
             }
             ScreenLayer(c, img, appear::value, shimmer::value, finish::value, swell)
-            Box(Modifier.fillMaxSize().overlayGestures(c))
-            CodeBadges(c, swell)
+            // Around the badges, so that a pinch may start on one.
+            Box(Modifier.fillMaxSize().overlayGestures(c)) { CodeBadges(c, swell) }
         } else if (c.screenshotMissing) {
             MissingScreenshot(c, appear::value)
         }
@@ -259,10 +267,11 @@ private fun ScreenLayer(
     val scrim by animateFloatAsState(if (selection == Selection.None) 0.18f else 0.45f, tween(260), label = "scrim")
 
     // Once text and codes are both known, a wave runs up from the bottom edge across every word, so
-    // results appear together however fast each was.
-    val wave = remember { Animatable(0f) }
+    // results appear together however fast each was. A closer look has a wave of its own for what it adds.
+    val reveal = c.reveal
+    val wave = remember(reveal) { Animatable(0f) }
     val done = !c.analyzing
-    LaunchedEffect(c.sessionId, done) {
+    LaunchedEffect(c.sessionId, done, wave) {
         wave.snapTo(0f)
         if (done && (!layout.isEmpty || c.codes.isNotEmpty())) wave.animateTo(1f, tween(1050, easing = FastOutSlowInEasing))
     }
@@ -278,17 +287,16 @@ private fun ScreenLayer(
         animationSpec = infiniteRepeatable(tween(AURORA_PERIOD_MS, easing = LinearEasing), RepeatMode.Restart),
         label = "drift",
     )
-    val entitiesIn = remember { Animatable(0f) }
-    LaunchedEffect(c.entities) {
-        entitiesIn.snapTo(0f)
+    val entitiesIn = remember(c.entities) { Animatable(0f) }
+    LaunchedEffect(entitiesIn) {
         if (c.entities.isNotEmpty()) {
             delay(250)
             entitiesIn.animateTo(1f, tween(700, easing = FastOutSlowInEasing))
         }
     }
-    val codesIn = remember { Animatable(0f) }
+    val codesIn = remember(c.codes) { Animatable(0f) }
     // Codes are often found long before the text; their layer waits for the rest, like the badges.
-    LaunchedEffect(c.codes, done) {
+    LaunchedEffect(codesIn, done) {
         codesIn.snapTo(0f)
         if (c.codes.isNotEmpty() && done) codesIn.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 260f))
     }
@@ -342,7 +350,10 @@ private fun ScreenLayer(
     val trailTone = remember(trailStart, scheme) { trailStart?.let { toneAround(Rect(it, 1f).outline(), TRAIL_MARGIN) } ?: darkTone }
     val entitySegments = remember(c.entities, layout) { entitySegments(c.entities, layout) }
 
+    val backdrop = scheme.surfaceDim
     Canvas(modifier.fillMaxSize()) {
+        // Around the shrunk or moved screen, the live app underneath must not show.
+        if (c.viewport != Viewport()) drawRect(backdrop)
         val s = c.scale
         val o = c.origin
         val u = density / s // one dp in screenshot pixels
@@ -353,7 +364,7 @@ private fun ScreenLayer(
         }) {
             drawImage(img)
             drawRect(Color.Black, size = full, alpha = scrim * appear())
-            drawAurora(drift.value, ambientIn.value * appear(), glow, full)
+            clipRect(right = full.width, bottom = full.height) { drawAurora(drift.value, ambientIn.value * appear(), glow, full) }
 
             val sa = selectIn.value
             when (selection) {
@@ -367,9 +378,9 @@ private fun ScreenLayer(
 
             // Links, addresses and numbers: an underline that draws itself in.
             val ei = entitiesIn.value
-            if (ei > 0f) {
+            if (ei > 0f || reveal != null) {
                 entitySegments.forEachIndexed { n, (_, rects) ->
-                    val t = (ei * 1.6f - (n % 10) * 0.06f).coerceIn(0f, 1f)
+                    val t = if (reveal != null && n !in reveal.entities) 1f else (ei * 1.6f - (n % 10) * 0.06f).coerceIn(0f, 1f)
                     if (t <= 0f) return@forEachIndexed
                     for (r in rects) {
                         val y = r.bottom + 2f * u
@@ -389,9 +400,10 @@ private fun ScreenLayer(
 
             // Barcodes: a Material state layer. Selecting one spreads a ripple from the touch, springs the
             // corners rounder and adds a focus ring.
-            val ca = codesIn.value
-            val a = ca.coerceIn(0f, 1f)
-            if (a > 0f) for (code in c.codes) {
+            for (code in c.codes) {
+                val ca = if (reveal != null && code.id !in reveal.codes) 1f else codesIn.value
+                val a = ca.coerceIn(0f, 1f)
+                if (a <= 0f) continue
                 val selected = (selection as? Selection.Code)?.takeIf { it.code.id == code.id }
                 val f = if (selected != null) focus.value else 0f
                 val tone = codeTone.getValue(code.id)
@@ -419,12 +431,15 @@ private fun ScreenLayer(
             // The wave over the words.
             val w = wave.value
             if (w > 0f && w < 1f) {
-                val from = Offset(full.width / 2f, full.height)
-                val reach = hypot(full.width / 2f, full.height)
+                val from = reveal?.center ?: Offset(full.width / 2f, full.height)
+                val reach = reveal?.reach ?: hypot(full.width / 2f, full.height)
                 val radius = CornerRadius(4f * u)
+                val front = w * 1.2f - 0.1f
+                if (reveal != null) drawRevealRing(from, reach * front, REVEAL_RING * u, glow.flow(0.04f + 0.24f * w), 1f - w)
                 for (word in layout.words) {
+                    if (reveal != null && word.index !in reveal.words) continue
                     val d = (word.box.center - from).getDistance() / reach
-                    val lit = (1f - abs(d - (w * 1.2f - 0.1f)) * 6f).coerceIn(0f, 1f)
+                    val lit = (1f - abs(d - front) * 6f).coerceIn(0f, 1f)
                     if (lit <= 0f) continue
                     val color = glow.flow(0.04f + 0.14f * word.box.center.x / full.width + 0.1f * w)
                     val grow = lit * 2f * u
@@ -457,6 +472,27 @@ private fun ScreenLayer(
                 drawScreenFrame(edge, glow, shimmer(), finish(), drift.value)
             }
         },
+    )
+}
+
+/** Half the width of the ring, in dp. */
+private const val REVEAL_RING = 56f
+
+private fun DrawScope.drawRevealRing(center: Offset, radius: Float, halfWidth: Float, color: Color, strength: Float) {
+    val outer = radius + halfWidth
+    if (outer <= 0f) return
+    val inner = ((radius - halfWidth) / outer).coerceIn(0f, 1f)
+    val middle = (radius / outer).coerceIn(inner, 1f)
+    drawCircle(
+        Brush.radialGradient(
+            inner to Color.Transparent,
+            middle to color.copy(alpha = 0.3f * strength),
+            1f to Color.Transparent,
+            center = center,
+            radius = outer,
+        ),
+        radius = outer,
+        center = center,
     )
 }
 
@@ -584,56 +620,93 @@ private fun realDisplayWidth(view: View): Float {
 
 /**
  * One detector for everything so gestures never fight each other:
- * tap, long-press, highlight stroke, lasso and handle drags.
+ * tap, long-press, highlight stroke, lasso, handle drags and the two-finger zoom, which takes over from any other.
  */
 private fun Modifier.overlayGestures(c: OverlayController) = pointerInput(c) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
-        val handle = c.handleAt(down.position)
+        // A badge handles its own taps and only leaves the zoom to this detector.
+        val onBadge = down.isConsumed
+        val handle = if (onBadge) null else c.handleAt(down.position)
         val slop = viewConfiguration.touchSlop
         var outcome = OUTCOME_LONG_PRESS
         val track: suspend AwaitPointerEventScope.() -> Unit = {
             while (true) {
-                val ch = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+                val event = awaitPointerEvent()
+                if (event.isPinch()) { outcome = OUTCOME_ZOOM; break }
+                val ch = event.changes.firstOrNull { it.id == down.id }
                 if (ch == null || !ch.pressed) { outcome = OUTCOME_TAP; break }
-                if ((ch.position - down.position).getDistance() > slop) { outcome = OUTCOME_DRAG; break }
+                if (!onBadge && (ch.position - down.position).getDistance() > slop) { outcome = OUTCOME_DRAG; break }
             }
         }
-        if (handle != null) track() else withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) { track() }
+        if (handle != null || onBadge) track() else withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) { track() }
 
-        when (outcome) {
-            OUTCOME_TAP -> c.onTap(down.position)
-            OUTCOME_LONG_PRESS -> {
+        when {
+            outcome == OUTCOME_ZOOM -> zoom(c)
+            onBadge -> Unit
+            outcome == OUTCOME_TAP -> c.onTap(down.position)
+            outcome == OUTCOME_LONG_PRESS -> {
                 c.onLongPress(down.position)
-                drain(down.id) {}
+                if (!drain(down.id) {}) zoom(c)
             }
-            else -> if (handle != null) {
+            handle != null -> {
                 c.onHandleDragStart(handle)
-                drain(down.id) { c.onHandleDrag(it) }
-                c.onHandleDragEnd()
-            } else {
+                if (drain(down.id) { c.onHandleDrag(it) }) {
+                    c.onHandleDragEnd()
+                } else {
+                    c.cancelDrag()
+                    zoom(c)
+                }
+            }
+            else -> {
                 c.onStrokeStart(down.position)
-                drain(down.id) { c.onStrokeMove(it) }
-                c.onStrokeEnd()
+                if (drain(down.id) { c.onStrokeMove(it) }) {
+                    c.onStrokeEnd()
+                } else {
+                    c.cancelDrag()
+                    zoom(c)
+                }
             }
         }
     }
 }
 
-/** Feeds every position of [id], including batched historical ones, until the finger lifts. */
-private suspend fun AwaitPointerEventScope.drain(id: PointerId, onMove: (Offset) -> Unit) {
+private fun PointerEvent.isPinch() = changes.count { it.pressed } >= 2
+
+/**
+ * Feeds every position of [id], including batched historical ones, until the finger lifts.
+ * Returns false as soon as a second finger joins.
+ */
+private suspend fun AwaitPointerEventScope.drain(id: PointerId, onMove: (Offset) -> Unit): Boolean {
     while (true) {
-        val ch = awaitPointerEvent().changes.firstOrNull { it.id == id } ?: break
+        val event = awaitPointerEvent()
+        if (event.isPinch()) return false
+        val ch = event.changes.firstOrNull { it.id == id } ?: return true
         ch.historical.forEach { onMove(it.position) }
         onMove(ch.position)
         ch.consume()
-        if (!ch.pressed) break
+        if (!ch.pressed) return true
     }
+}
+
+private suspend fun AwaitPointerEventScope.zoom(c: OverlayController) {
+    c.onZoomStart()
+    // Consumed from the start, so a badge under one of the fingers does not take the pinch for a tap.
+    currentEvent.changes.forEach { it.consume() }
+    do {
+        val event = awaitPointerEvent()
+        if (event.changes.count { it.pressed && it.previousPressed } >= 2) {
+            c.onZoom(event.calculateCentroid(useCurrent = false), event.calculateCentroid(), event.calculateZoom())
+        }
+        event.changes.forEach { it.consume() }
+    } while (event.changes.any { it.pressed })
+    c.onZoomEnd()
 }
 
 private const val OUTCOME_LONG_PRESS = 0
 private const val OUTCOME_TAP = 1
 private const val OUTCOME_DRAG = 2
+private const val OUTCOME_ZOOM = 3
 
 // -------------------------------------------------------------------- barcode badges
 
@@ -650,33 +723,32 @@ private fun CodeBadges(c: OverlayController, modifier: Modifier = Modifier) {
     val bottomReserve = WindowInsets.navigationBars.getBottom(density) + with(density) { 190.dp.roundToPx() }
     // A badge that sits on its code moves off it while the code is selected, so the whole code shows.
     val selectedId = (c.selection as? Selection.Code)?.code?.id
-    val moved = remember(codes) { codes.map { Animatable(0f) } }
-    LaunchedEffect(moved, selectedId) {
+    val moved = codes.map { key(it.id) { remember { Animatable(0f) } } }
+    LaunchedEffect(codes, selectedId) {
         codes.forEachIndexed { i, code ->
             launch { moved[i].animateTo(if (code.id == selectedId) 1f else 0f, spring(dampingRatio = 0.8f, stiffness = 500f)) }
         }
     }
     Layout(
-        content = { codes.forEachIndexed { i, code -> CodeBadge(c, code, i) } },
+        content = { codes.forEachIndexed { i, code -> key(code.id) { CodeBadge(c, code, i) } } },
         modifier = modifier.fillMaxSize(),
     ) { measurables, constraints ->
         val placeables = measurables.map { it.measure(Constraints()) }
         val width = constraints.maxWidth
         val height = constraints.maxHeight
         val bottomLimit = height - bottomReserve
-        // Code outlines in view space, padded like the drawn state layer, so badges never cover another code.
-        val outlines = codes.map { code ->
-            val tl = c.toView(code.bounds.topLeft)
-            val br = c.toView(code.bounds.bottomRight)
-            Rect(tl, br).inflate(gap.toFloat())
-        }
-        // Recognized text in view space: a badge above or below a code must not hide words.
-        val text = words.map { w -> Rect(c.toView(w.box.topLeft), c.toView(w.box.bottomRight)) }
+        val screen = Rect(0f, 0f, width.toFloat(), height.toFloat())
         layout(width, height) {
+            // Mapped to the view here, so zooming and moving re-run only the placement.
+            // Padded like the drawn state layer, so badges never cover another code.
+            val outlines = codes.map { code ->
+                Rect(c.toView(code.bounds.topLeft), c.toView(code.bounds.bottomRight)).inflate(gap.toFloat())
+            }
             // Filled anew on every placement: the badges' moves re-run only this block, not the measuring above.
             val taken = ArrayList<Rect>()
             placeables.forEachIndexed { i, p ->
-                val box = outlines[i]
+                if (!outlines[i].deflate(gap.toFloat()).overlaps(screen)) return@forEachIndexed
+                val box = outlines[i].intersect(screen)
                 val x = (box.center.x.roundToInt() - p.width / 2).coerceIn(gap, (width - p.width - gap).coerceAtLeast(gap))
                 val onCode = box.bottom.roundToInt() - p.height - gap * 2 // inside its own code, near the bottom
                 val candidates = listOf(
@@ -684,12 +756,14 @@ private fun CodeBadges(c: OverlayController, modifier: Modifier = Modifier) {
                     box.bottom.roundToInt() + gap / 2, // below
                 )
                 fun rectAt(y: Int) = Rect(x.toFloat(), y.toFloat(), (x + p.width).toFloat(), (y + p.height).toFloat())
+                // A badge above or below a code must not hide words.
+                fun coversNoText(r: Rect) = Rect(c.toImage(r.topLeft), c.toImage(r.bottomRight)).let { p -> words.none { it.box.overlaps(p) } }
                 fun fits(y: Int, avoidText: Boolean): Boolean {
                     val r = rectAt(y)
                     return y >= safeTop && y + p.height <= bottomLimit &&
                         outlines.indices.none { j -> j != i && outlines[j].overlaps(r) } &&
                         taken.none { it.overlaps(r) } &&
-                        (!avoidText || text.none { it.overlaps(r) })
+                        (!avoidText || coversNoText(r))
                 }
                 val y = candidates.firstOrNull { fits(it, avoidText = true) }
                     ?: onCode.takeIf { fits(it, avoidText = false) }

@@ -155,6 +155,7 @@ private fun SetupScreen(
                 R.string.home_usage_5,
                 R.string.home_usage_6,
                 R.string.home_usage_7,
+                R.string.home_usage_8,
             ).map { stringResource(it) },
         )
 

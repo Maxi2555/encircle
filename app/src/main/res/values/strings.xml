@@ -12,7 +12,8 @@
     <string name="home_usage_4">Circle anything to select it. Without text, the area is selected as an image.</string>
     <string name="home_usage_5">The handles move the start and end of the selection.</string>
     <string name="home_usage_6">Recognized QR codes and barcodes light up. Tap one to see its content and actions.</string>
-    <string name="home_usage_7">Push the bar at the bottom up to see what it covers. Push it out at the top, or go back, to close Encircle.</string>
+    <string name="home_usage_7">Zoom and move the screen with two fingers. Zoomed in, small text and codes are read again. Zoomed out, the edges are easier to reach.</string>
+    <string name="home_usage_8">Push the bar at the bottom up to see what it covers. Push it out at the top, or go back, to close Encircle.</string>
     <string name="home_try_title">Try it here</string>
     <string name="home_try_text">Encircle runs entirely on your device. It searches nothing online and sends no data anywhere. Try it on this paragraph: tap a word, swipe across it or circle it. Links like https://example.org and addresses like hello@example.org are recognized.</string>
     <string name="home_diagnostics_title">Last invocation</string>

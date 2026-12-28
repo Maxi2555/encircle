@@ -8,8 +8,8 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
-/** One recognized text fragment, as the OCR engine reports it. */
-class RawElement(val text: String, val box: Rect)
+/** One recognized text fragment, as the OCR engine reports it; [confidence] is 0..1. */
+class RawElement(val text: String, val box: Rect, val confidence: Float = 1f)
 
 /** One line as the OCR engine reports it; [sourceBlock] is the engine's own paragraph guess. */
 class RawLine(val elements: List<RawElement>, val sourceBlock: Int)
@@ -176,7 +176,7 @@ object LayoutBuilder {
 
     private val DOMAIN_START = Regex("""^[a-z0-9][a-z0-9-]*(\.[a-z0-9-]+)*\.$""")
 
-    private fun union(boxes: List<Rect>): Rect {
+    internal fun union(boxes: List<Rect>): Rect {
         var l = Float.MAX_VALUE
         var t = Float.MAX_VALUE
         var r = -Float.MAX_VALUE

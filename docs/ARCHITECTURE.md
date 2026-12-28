@@ -49,18 +49,23 @@ Searches each paragraph's text for links (with scheme, `www.` or a bare domain w
 
 The selection model: words in reading order with line and paragraph indices, plus helpers for word hit-testing, sentence detection (abbreviation-aware) and turning a selection back into clean text (reflowing lines, removing end-of-line hyphenation, keeping list breaks).
 
+### `analysis/ScanMerge`
+
+After a pinch, the visible area is cropped, enlarged to at most the size of the screenshot and read again by both engines, unless it was already read at about that zoom. `ScanMerge` works the result into the raw lines of the earlier scans, and `LayoutBuilder` and `EntityFinder` run again on the whole. Where two scans read the same spot, the new reading replaces the known one only if it is clearly more confident and leaves no part of the word out; one that completes a half-read word may be a little less certain. Words that the crop may have cut off are ignored. Codes keep their ids, and the selection is carried over by position because word indices change.
+
 ## UI
 
 | File | Responsibility |
 | --- | --- |
 | `ui/OverlayController` | All state of one session: screenshot, layout, codes, entities, current selection. Gesture handlers (tap, long-press, highlight stroke, lasso, handle drag), progressive selection (word or entity → sentence → paragraph) and the action list for each selection type. |
 | `ui/OverlayScreen` | Drawing and input. One `Canvas` paints the screenshot, scrim, selection, entity underlines, code outlines and animations in screenshot coordinates. One pointer detector handles every gesture so they never conflict. Also the code badges and the bottom bar, which can be pushed up out of the way and closes the overlay when pushed out at the top. |
+| `ui/Viewport` | Zoom and position of the frozen screen: zooming around the fingers, limits, visible area. |
 | `ui/Geometry` | Stroke analysis (lasso detection by closure and turning angle), polygon helpers, path smoothing. |
 | `ui/Theme` | Material You theme and `GlowPalette`, a vivid palette derived from the wallpaper's accent colour for all light effects. |
 | `ui/SetupSteps`, `setup/AssistantSetup` | Guided setup on the start screen: assistant role, screen content access and the system shortcut. The shortcut advice depends on navigation mode and the installed system launcher (Pixel, Samsung, AOSP), which handles gestures even when another app is the default home screen. Android does not expose whether the home long-press or corner swipe is enabled, so the step is ticked off per navigation mode by the first session the system starts with `SHOW_SOURCE_ASSIST_GESTURE`. |
 | `ui/Onboarding` | Full-screen tutorial on first start: `LogoReveal` (in `ui/Theme`) draws the logo, then the setup steps follow one per page and a practice page waits until Encircle has been started through the shortcut. The pager only offers pages up to the first unfinished step. Shown until finished or postponed once (`AssistantSetup.onboardingDone`). |
 
-Coordinates: everything in the controller is in screenshot pixels. The UI keeps `origin` and `scale` up to date to map between view and screenshot space.
+Coordinates: everything in the controller is in screenshot pixels. The UI keeps `baseOrigin` and `baseScale` up to date, and together with the `Viewport` they give the `origin` and `scale` that map between view and screenshot space.
 
 ## Actions
 
