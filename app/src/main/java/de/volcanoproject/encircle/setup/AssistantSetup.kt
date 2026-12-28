@@ -37,8 +37,6 @@ data class SetupStatus(
     val screenContent: Boolean,
     val shortcutUsed: Boolean,
     val plan: ShortcutPlan,
-    /** adb command that keeps Encircle connected across restarts, see [AssistantSetup.recognizerCommand]. */
-    val recognizerCommand: String = "",
 ) {
     val steps: List<Boolean> get() = listOf(assistant, screenContent, shortcutUsed)
     val stepsLeft: Int get() = steps.count { !it }
@@ -71,7 +69,6 @@ object AssistantSetup {
             screenContent = screenContentAllowed(context),
             shortcutUsed = prefs(context).getBoolean(shortcutKey(navigation), false),
             plan = plan(navigation, launcherFamily(context)),
-            recognizerCommand = recognizerCommand(context),
         )
     }
 
@@ -87,11 +84,8 @@ object AssistantSetup {
     }
 
     /**
-     * AOSP unsets a non-system assistant whenever a user starts without a default speech recognizer, and
-     * since Android 17 it never picks a third-party recognizer by itself. On systems without Google's
-     * recognizer (GrapheneOS, secondary users) Encircle is therefore signed out at every boot and, for
-     * secondary users, at every switch. Only Settings or adb may set the recognizer, so the app offers
-     * this command; the setting is per user.
+     * adb command that stops Android from signing Encircle out at every user start, see
+     * [AssistService.isRoleHeldButDisconnected]. Only Settings or adb may set the recognizer, per user.
      */
     fun recognizerCommand(context: Context): String = recognizerCommand(
         // UserHandle.getIdentifier() is hidden; hashCode() returns the same user id.

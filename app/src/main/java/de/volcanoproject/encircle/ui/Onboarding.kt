@@ -231,6 +231,7 @@ private fun AssistantPage(status: SetupStatus, onOpenAssistant: () -> Unit) {
         done = status.assistant,
     ) {
         Button(onClick = onOpenAssistant) { Text(stringResource(if (status.disconnected) R.string.setup_reconnect else R.string.setup_choose_assistant)) }
+        if (status.disconnected) PermanentFix()
     }
 }
 

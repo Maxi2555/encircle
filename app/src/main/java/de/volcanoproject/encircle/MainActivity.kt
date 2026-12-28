@@ -81,7 +81,6 @@ class MainActivity : ComponentActivity() {
                                 onOpenAssistant = { SystemActions.openAssistSettings(this) },
                                 onOpenSettings = { SystemActions.openSettings(this, it) },
                                 onTry = ::tryOverlay,
-                                onCopy = { SystemActions.copyText(this, it) },
                             )
                         }
                     }
@@ -124,7 +123,6 @@ private fun SetupScreen(
     onOpenAssistant: () -> Unit,
     onOpenSettings: (actions: List<String>) -> Unit,
     onTry: () -> Unit,
-    onCopy: (String) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val resources = LocalResources.current
@@ -145,7 +143,7 @@ private fun SetupScreen(
             color = scheme.onSurfaceVariant,
         )
 
-        setup?.let { SetupSteps(it, onOpenAssistant, onOpenSettings, onTry, onCopy) }
+        setup?.let { SetupSteps(it, onOpenAssistant, onOpenSettings, onTry) }
 
         InfoCard(
             stringResource(R.string.home_usage_title),
