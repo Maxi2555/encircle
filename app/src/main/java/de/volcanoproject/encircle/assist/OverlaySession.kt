@@ -14,7 +14,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.Window
 import android.view.WindowManager
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.setViewTreeLifecycleOwner
@@ -78,7 +80,11 @@ class OverlaySession(context: Context) : VoiceInteractionSession(context) {
             setViewTreeSavedStateRegistryOwner(owner)
             setViewTreeViewModelStoreOwner(owner)
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnLifecycleDestroyed(owner))
-            setContent { EncircleTheme { OverlayScreen(controller) } }
+            setContent {
+                CompositionLocalProvider(LocalContext provides controller.context) {
+                    EncircleTheme { OverlayScreen(controller) }
+                }
+            }
         }
         view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) {
@@ -101,11 +107,19 @@ class OverlaySession(context: Context) : VoiceInteractionSession(context) {
         super.onShow(args, showFlags)
         if (open) return
         open = true
+        updateLanguage()
         awaitingScreenshot = showFlags and SHOW_WITH_SCREENSHOT != 0
         controller.begin(showFlags, screenshotExpected = awaitingScreenshot)
         // Started by the system shortcut (home long-press, handle, corner swipe), not by the app's own
         // "try it" button: the setup screen can tick off the shortcut step.
         if (showFlags and SHOW_SOURCE_ASSIST_GESTURE != 0) AssistantSetup.markShortcutUsed(context)
+    }
+
+    private fun updateLanguage() {
+        val localized = context.withAppLanguage()
+        if (localized.resources.configuration.locales != controller.context.resources.configuration.locales) {
+            controller.context = localized
+        }
     }
 
     override fun onHandleScreenshot(screenshot: Bitmap?) {

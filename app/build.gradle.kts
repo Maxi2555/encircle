@@ -60,6 +60,17 @@ android {
         compose = true
     }
 
+    androidResources {
+        generateLocaleConfig = true
+    }
+
+    // Google Play would otherwise install only the system languages, not one chosen just for Encircle.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     // Per-ABI APKs for GitHub releases. Google Play builds its own split APKs from the app bundle,
     // and AGP cannot produce both in one invocation (issuetracker.google.com/402800800).
     val buildingBundle = gradle.startParameter.taskNames.any { it.contains("bundle", ignoreCase = true) }
