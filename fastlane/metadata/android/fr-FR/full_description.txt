@@ -1,0 +1,25 @@
+Encircle rend tout votre écran sélectionnable. Lancez-le et l’écran se fige : touchez, glissez ou entourez ce dont vous avez besoin, puis copiez, partagez ou ouvrez. Sans recherche, sans compte, sans Internet.
+
+SÉLECTION INTELLIGENTE
+• Touchez pour un mot, encore une fois pour la phrase, une troisième fois pour tout le paragraphe
+• Glissez sur le texte comme avec un surligneur, ou en diagonale à travers un paragraphe
+• Entourez n’importe quoi, y compris des parties d’image à partager
+• Poignées pour ajuster la sélection
+• Le texte copié est remis en paragraphes propres, sans tirets de coupure superflus
+
+LIENS, ADRESSES ET NUMÉROS
+Les liens, adresses e-mail, numéros de téléphone et IBAN sont reconnus et soulignés, même s’ils s’étendent sur deux lignes ou sont écrits sous la forme « nom (at) exemple (dot) org ». Un seul appui sélectionne l’ensemble et propose l’action adaptée : ouvrir le lien, écrire un e-mail, appeler, copier l’IBAN.
+
+TOUS LES CODES COURANTS
+QR, Micro QR, Data Matrix, Aztec, PDF417, EAN, UPC, Code 128 et plus encore. Les codes Wi-Fi vous connectent directement, les cartes de visite rejoignent vos contacts et les événements votre agenda.
+
+BEAU ET RAPIDE
+Material You aux couleurs de votre fond d’écran, en clair et en sombre, avec des animations vivantes. L’écran figé apparaît instantanément ; le texte et les codes sont reconnus en parallèle.
+
+CONÇU POUR LA VIE PRIVÉE
+Tout fonctionne sur votre appareil. Encircle n’a pas l’autorisation d’accéder à Internet et ne peut rien envoyer. Pas de publicité, pas de suivi, pas de compte. Encircle est open source (Apache 2.0) : github.com/Maxi2555/encircle
+
+CONFIGURATION
+Android ne lance ce type d’appli qu’en tant qu’assistant numérique. Après l’installation, ouvrez Encircle et touchez « Choisir l’assistant ». Lancez ensuite Encircle par un appui long sur le bouton d’accueil ou avec le geste d’assistant de votre appareil. L’appli vous guide selon votre téléphone.
+
+Remarques : la reconnaissance de texte utilise Google ML Kit, hors ligne sur l’appareil. Les applis qui bloquent les captures d’écran (comme les applis bancaires) ne peuvent pas être lues.

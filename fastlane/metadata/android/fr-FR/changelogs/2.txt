@@ -1,0 +1,1 @@
+Les liens, adresses e-mail, numéros de téléphone et IBAN sont désormais reconnus même sur plusieurs lignes. Les étiquettes des codes ne masquent plus le texte. Nouvelle icône.
