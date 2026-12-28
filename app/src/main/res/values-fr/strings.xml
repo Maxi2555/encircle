@@ -27,6 +27,9 @@
     <string name="setup_assistant_disconnected">Encircle est sélectionné, mais Android l’a déconnecté après un redémarrage. Dans les paramètres, choisissez brièvement «\u00A0Aucune\u00A0», puis de nouveau Encircle.</string>
     <string name="setup_choose_assistant">Choisir l’assistant</string>
     <string name="setup_reconnect">Reconnecter</string>
+    <string name="setup_fix_permanently">Réparer définitivement</string>
+    <string name="setup_fix_text">Android déconnecte Encircle à chaque démarrage de cet utilisateur tant qu’aucun moteur de reconnaissance vocale n’est configuré, et ne sélectionne jamais celui d’Encircle automatiquement. Exécutez cette commande une fois sur un ordinateur avec adb, puis reconnectez-vous\u00A0:</string>
+    <string name="setup_copy_command">Copier la commande</string>
     <string name="setup_screen_title">Autoriser l’accès à l’écran</string>
     <string name="setup_screen_text">Sur la même page, activez «\u00A0Utiliser le texte de l’écran\u00A0» et, si l’option est proposée, «\u00A0Utiliser une capture d’écran\u00A0». Sans cela, Encircle ne peut pas voir l’écran.</string>
     <string name="setup_open_access">Autoriser l’accès</string>
