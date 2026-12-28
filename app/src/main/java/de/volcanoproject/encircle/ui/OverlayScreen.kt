@@ -1044,9 +1044,9 @@ private fun describe(code: DetectedCode, res: Resources): String = when (val k =
         k.title,
         k.start?.let {
             if (k.allDay) {
-                DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(it))
+                DateFormat.getDateInstance(DateFormat.MEDIUM, res.configuration.locales[0]).format(Date(it))
             } else {
-                DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it))
+                DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, res.configuration.locales[0]).format(Date(it))
             }
         },
         k.location,

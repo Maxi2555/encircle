@@ -131,7 +131,7 @@ Coverage is reported, not enforced. Logic in `analysis/` should stay well covere
 - In Compose use `stringResource` / `pluralStringResource`; elsewhere `context.getString` / `resources.getQuantityString`. Counts always go through `<plurals>`, never `if (n == 1)`.
 - When you add or change a string, update German too, or say in the pull request that you need help with it. Lint reports missing translations.
 - Names that are the same in every language (brand, `IBAN`, …) get `translatable="false"` and live only in `values/`.
-- New languages are welcome: copy `values/strings.xml` to `values-<code>/`, translate it, and add the store texts under `fastlane/metadata/android/<locale>/` if you like.
+- New languages are welcome: copy `values/strings.xml` to `values-<code>/`, translate it, and add the store texts under `fastlane/metadata/android/<locale>/` if you like. The build adds the language to Android's per-app language settings.
 
 ### Changelog
 

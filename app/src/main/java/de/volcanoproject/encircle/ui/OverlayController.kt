@@ -75,7 +75,8 @@ class OverlayAction(
  * Pointer input arrives in view coordinates; everything else lives in screenshot pixels.
  */
 @Stable
-class OverlayController(private val context: Context, private val finish: () -> Unit) {
+class OverlayController(context: Context, private val finish: () -> Unit) {
+    var context by mutableStateOf(context)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var analysis: Job? = null
     private var timeout: Job? = null
@@ -117,17 +118,10 @@ class OverlayController(private val context: Context, private val finish: () -> 
         sessionId++
         exiting = false
         scope.launch(Dispatchers.IO) { SystemActions.pruneShared(context) }
-        Diagnostics.start(
-            context,
-            str(
-                R.string.diag_flags,
-                Integer.toHexString(showFlags),
-                str(if (screenshotExpected) R.string.diag_screenshot_requested else R.string.diag_without_screenshot),
-            ),
-        )
+        Diagnostics.start(context, showFlags, screenshotExpected)
         if (!screenshotExpected) {
             screenshotMissing = image == null
-            Diagnostics.put(context, Diagnostics.Key.Screenshot, str(R.string.diag_not_requested))
+            Diagnostics.put(context, Diagnostics.Key.Screenshot, Diagnostics.Event.ScreenshotNotRequested)
             return
         }
         timeout?.cancel()
@@ -135,7 +129,7 @@ class OverlayController(private val context: Context, private val finish: () -> 
             delay(2000)
             if (image == null) {
                 screenshotMissing = true
-                Diagnostics.put(context, Diagnostics.Key.Screenshot, str(R.string.diag_not_arrived))
+                Diagnostics.put(context, Diagnostics.Key.Screenshot, Diagnostics.Event.ScreenshotNotArrived)
             }
         }
     }
@@ -144,10 +138,15 @@ class OverlayController(private val context: Context, private val finish: () -> 
         timeout?.cancel()
         if (bitmap == null) {
             screenshotMissing = true
-            Diagnostics.put(context, Diagnostics.Key.Screenshot, str(R.string.diag_empty))
+            Diagnostics.put(context, Diagnostics.Key.Screenshot, Diagnostics.Event.ScreenshotEmpty)
             return
         }
-        Diagnostics.put(context, Diagnostics.Key.Screenshot, "${bitmap.width}×${bitmap.height} ${bitmap.config}")
+        Diagnostics.put(
+            context,
+            Diagnostics.Key.Screenshot,
+            Diagnostics.Event.ScreenshotReceived,
+            "${bitmap.width}×${bitmap.height} ${bitmap.config}",
+        )
         screenshotMissing = false
         clearAnalysis()
         image = bitmap.asImageBitmap()
@@ -159,13 +158,14 @@ class OverlayController(private val context: Context, private val finish: () -> 
                 val t0 = SystemClock.elapsedRealtime()
                 codes = try {
                     ScreenAnalyzer.scanCodes(soft, context.resources).also {
-                        Diagnostics.put(context, Diagnostics.Key.Codes, str(R.string.diag_codes_value, it.size, (SystemClock.elapsedRealtime() - t0).toInt()))
+                        val ms = SystemClock.elapsedRealtime() - t0
+                        Diagnostics.put(context, Diagnostics.Key.Codes, Diagnostics.Event.CodesFound, it.size, ms)
                     }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     Log.w(TAG, "scan failed", e)
-                    Diagnostics.put(context, Diagnostics.Key.Codes, str(R.string.diag_error, "${e.javaClass.simpleName} ${e.message.orEmpty()}"))
+                    Diagnostics.putError(context, Diagnostics.Key.Codes, e)
                     emptyList()
                 }
                 codesReady = true
@@ -176,14 +176,10 @@ class OverlayController(private val context: Context, private val finish: () -> 
                     val result = withTimeoutOrNull(OCR_TIMEOUT_MS) { ScreenAnalyzer.recognizeText(soft) }
                     val ms = SystemClock.elapsedRealtime() - t0
                     if (result == null) {
-                        Diagnostics.put(context, Diagnostics.Key.TextRecognition, str(R.string.diag_timeout, ms.toInt()))
+                        Diagnostics.put(context, Diagnostics.Key.TextRecognition, Diagnostics.Event.TimedOut, ms)
                         TextLayout.EMPTY
                     } else {
-                        Diagnostics.put(
-                            context,
-                            Diagnostics.Key.TextRecognition,
-                            context.resources.getQuantityString(R.plurals.diag_words, result.words.size, result.words.size, ms.toInt()),
-                        )
+                        Diagnostics.put(context, Diagnostics.Key.TextRecognition, Diagnostics.Event.WordsFound, result.words.size, ms)
                         entities = withContext(Dispatchers.Default) { EntityFinder.find(result) }
                         result
                     }
@@ -191,7 +187,7 @@ class OverlayController(private val context: Context, private val finish: () -> 
                     throw e
                 } catch (e: Exception) {
                     Log.w(TAG, "ocr failed", e)
-                    Diagnostics.put(context, Diagnostics.Key.TextRecognition, str(R.string.diag_error, "${e.javaClass.simpleName} ${e.message.orEmpty()}"))
+                    Diagnostics.putError(context, Diagnostics.Key.TextRecognition, e)
                     TextLayout.EMPTY
                 }
                 textReady = true
