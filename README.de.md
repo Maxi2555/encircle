@@ -2,7 +2,7 @@
 
 <img src="fastlane/metadata/android/de-DE/images/featureGraphic.png" alt="Encircle: markieren, kopieren, teilen. Alles bleibt auf dem Gerät." width="100%">
 
-**Circle to Search, nur ohne Suche.**
+**Circle to Search, nur ohne Google.**
 Text, Links und Codes überall auf dem Android-Bildschirm markieren, dann kopieren, teilen oder öffnen. Alles bleibt auf dem Gerät.
 
 [English](README.md)
@@ -11,7 +11,7 @@ Text, Links und Codes überall auf dem Android-Bildschirm markieren, dann kopier
 
 ---
 
-Encircle meldet sich als digitaler Assistent des Handys an. Beim Aufruf (Home gedrückt halten oder die Assistenten-Geste) friert es den aktuellen Bildschirm ein und lässt dich auswählen, was du brauchst, so wie bei Circle to Search. Es schickt nichts irgendwohin: keine Suche, kein Konto, keine Internet-Berechtigung.
+Encircle meldet sich als digitaler Assistent des Handys an. Beim Aufruf (Home gedrückt halten oder die Assistenten-Geste) friert es den aktuellen Bildschirm ein und lässt dich auswählen, was du brauchst, so wie bei Circle to Search. Kein Konto, keine Internet-Berechtigung. Eine Websuche gibt es nur, wenn du darauf tippst, und sie öffnet sich in deinem Browser.
 
 ## Funktionen
 
@@ -21,6 +21,7 @@ Encircle meldet sich als digitaler Assistent des Handys an. Beim Aufruf (Home ge
 - **Alle gängigen Codes.** QR, Micro-QR, rMQR, Data Matrix, Aztec, PDF417, MaxiCode, EAN/UPC, Code 128/39/93, ITF, Codabar und GS1 DataBar werden erkannt. WLAN-Codes verbinden, Visitenkarten werden gespeichert, Termine landen im Kalender, Links öffnen sich.
 - **Sauberer Text beim Kopieren.** Zeilen werden zu Absätzen zusammengeführt, Silbentrennung am Zeilenende entfernt, Listen behalten ihre Umbrüche.
 - **Material You.** Dynamische Farben aus dem Hintergrundbild, hell und dunkel, lebendige und schnelle Animationen.
+- **Websuche.** Markierter Text lässt sich im Standardbrowser mit der dort eingestellten Suchmaschine suchen.
 - **Datenschutz von Grund auf.** Die Erkennung läuft komplett auf dem Gerät, die App hat keine Internet-Berechtigung. Siehe [PRIVACY](docs/PRIVACY.md).
 
 ## Installation

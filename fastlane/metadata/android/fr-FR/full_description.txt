@@ -1,4 +1,4 @@
-Encircle rend tout votre écran sélectionnable. Lancez-le et l’écran se fige : touchez, glissez ou entourez ce dont vous avez besoin, puis copiez, partagez ou ouvrez. Sans recherche, sans compte, sans Internet.
+Encircle rend tout votre écran sélectionnable. Lancez-le et l’écran se fige : touchez, glissez ou entourez ce dont vous avez besoin, puis copiez, partagez ou ouvrez. Ou lancez une recherche dans votre navigateur. Sans compte, sans autorisation Internet.
 
 SÉLECTION INTELLIGENTE
 • Touchez pour un mot, encore une fois pour la phrase, une troisième fois pour tout le paragraphe

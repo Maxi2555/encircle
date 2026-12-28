@@ -12,7 +12,7 @@
     <string name="home_usage_7">Zoomez et déplacez l’écran avec deux doigts. En zoomant, les petits textes et codes sont relus. En dézoomant, les bords sont plus faciles à atteindre.</string>
     <string name="home_usage_8">Poussez la barre du bas vers le haut pour voir ce qu’elle cache. Pour fermer Encircle, faites-la sortir par le haut de l’écran ou revenez en arrière.</string>
     <string name="home_try_title">Essayez ici</string>
-    <string name="home_try_text">Encircle fonctionne entièrement sur votre appareil. Il ne cherche rien en ligne et n’envoie aucune donnée. Essayez-le sur ce paragraphe\u00A0: touchez un mot, glissez dessus ou entourez-le. Les liens comme https://example.org et les adresses comme bonjour@example.org sont reconnus.</string>
+    <string name="home_try_text">Encircle fonctionne entièrement sur votre appareil. Il n’a lui-même aucun accès à Internet\u00A0; c’est votre navigateur qui ouvre une recherche ou un lien, et seulement quand vous le touchez. Essayez-le sur ce paragraphe\u00A0: touchez un mot, glissez dessus ou entourez-le. Les liens comme https://example.org et les adresses comme bonjour@example.org sont reconnus.</string>
     <string name="home_diagnostics_title">Dernier lancement</string>
     <string name="home_licenses">Encircle est un logiciel libre sous licence Apache 2.0, code source\u00A0: github.com/Maxi2555/encircle. Codes-barres\u00A0: zxing-cpp (Apache-2.0). Reconnaissance de texte\u00A0: Google ML Kit (propriétaire, hors ligne sur l’appareil). Icônes\u00A0: Material Design Icons (Apache-2.0).</string>
     <string name="setup_title">Configuration</string>
@@ -144,6 +144,7 @@
     <string name="action_show_code">Afficher\u00A0: %1$s</string>
     <string name="action_all_text">Tout le texte</string>
     <string name="action_share_screenshot">Partager la capture</string>
+    <string name="action_web_search">Rechercher sur le Web</string>
     <string name="action_copy">Copier</string>
     <string name="action_share">Partager</string>
     <string name="action_select_all">Tout sélectionner</string>

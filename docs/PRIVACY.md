@@ -23,4 +23,4 @@ Android does not give Encircle a screenshot of apps that block screenshots (for 
 
 ## Actions
 
-Encircle only acts when you tap an action. Opening a link, writing an e-mail, dialling, connecting to Wi-Fi or saving a contact hands the data to the respective app, and that app's own privacy policy applies from there.
+Encircle only acts when you tap an action. Searching the web hands the selected text to your browser, which sends it to the search engine set there, or to DuckDuckGo if the browser does not accept searches from other apps. Opening a link, writing an e-mail, dialling, connecting to Wi-Fi or saving a contact hands the data to the respective app, and that app's own privacy policy applies from there.

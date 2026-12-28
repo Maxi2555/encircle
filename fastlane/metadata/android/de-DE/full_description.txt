@@ -1,4 +1,4 @@
-Encircle macht den ganzen Bildschirm auswählbar. Aufrufen, und der Bildschirm friert ein: Du tippst, wischst oder kreist ein, was du brauchst, und kopierst, teilst oder öffnest es. Ganz ohne Suche, ohne Konto und ohne Internet.
+Encircle macht den ganzen Bildschirm auswählbar. Aufrufen, und der Bildschirm friert ein: Du tippst, wischst oder kreist ein, was du brauchst, und kopierst, teilst oder öffnest es. Oder du suchst danach in deinem Browser. Ohne Konto und ohne Internet-Berechtigung.
 
 INTELLIGENT MARKIEREN
 • Tippen markiert ein Wort, erneut tippen den Satz, noch einmal den ganzen Absatz

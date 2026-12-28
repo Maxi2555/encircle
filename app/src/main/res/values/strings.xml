@@ -15,7 +15,7 @@
     <string name="home_usage_7">Zoom and move the screen with two fingers. Zoomed in, small text and codes are read again. Zoomed out, the edges are easier to reach.</string>
     <string name="home_usage_8">Push the bar at the bottom up to see what it covers. Push it out at the top, or go back, to close Encircle.</string>
     <string name="home_try_title">Try it here</string>
-    <string name="home_try_text">Encircle runs entirely on your device. It searches nothing online and sends no data anywhere. Try it on this paragraph: tap a word, swipe across it or circle it. Links like https://example.org and addresses like hello@example.org are recognized.</string>
+    <string name="home_try_text">Encircle runs entirely on your device. It has no internet access of its own; only when you tap a search or a link does your browser open it. Try it on this paragraph: tap a word, swipe across it or circle it. Links like https://example.org and addresses like hello@example.org are recognized.</string>
     <string name="home_diagnostics_title">Last invocation</string>
     <string name="home_licenses">Encircle is free software under the Apache License 2.0, source code: github.com/Maxi2555/encircle. Barcodes: zxing-cpp (Apache-2.0). Text recognition: Google ML Kit (proprietary, offline on the device). Icons: Material Design Icons (Apache-2.0).</string>
     <string name="setup_title">Setup</string>
@@ -140,6 +140,7 @@
     <string name="action_show_code">Show %1$s</string>
     <string name="action_all_text">All text</string>
     <string name="action_share_screenshot">Share screenshot</string>
+    <string name="action_web_search">Search the web</string>
     <string name="action_copy">Copy</string>
     <string name="action_share">Share</string>
     <string name="action_select_all">Select all</string>

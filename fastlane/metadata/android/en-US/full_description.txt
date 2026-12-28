@@ -1,4 +1,4 @@
-Encircle makes your whole screen selectable. Call it up and the screen freezes: tap, swipe or circle what you need, then copy, share or open it. No search, no account, no internet.
+Encircle makes your whole screen selectable. Call it up and the screen freezes: tap, swipe or circle what you need, then copy, share or open it. Or search for it in your browser. No account, no internet permission.
 
 SMART SELECTION
 • Tap for a word, tap again for the sentence, once more for the whole paragraph

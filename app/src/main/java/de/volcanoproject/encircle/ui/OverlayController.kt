@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.get
 import de.volcanoproject.encircle.R
 import de.volcanoproject.encircle.actions.SystemActions
+import de.volcanoproject.encircle.actions.WebBrowsers
 import de.volcanoproject.encircle.analysis.CodeContent
 import de.volcanoproject.encircle.analysis.DetectedCode
 import de.volcanoproject.encircle.analysis.EntityFinder
@@ -678,8 +679,9 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
             add(OverlayAction(str(R.string.action_share), R.drawable.ic_share) { launchExternal { SystemActions.shareText(context, exact.value) } })
             return@buildList
         }
-        // A longer selection: copying comes first, the first link or address inside is offered next to it.
-        add(OverlayAction(str(R.string.action_copy), R.drawable.ic_copy, primary = true) { copy(text) })
+        // Any other text: searching comes first, then copying and the first link or address inside.
+        add(OverlayAction(str(R.string.action_web_search), R.drawable.ic_search, primary = true) { launchExternal { WebBrowsers.search(context, text) } })
+        add(OverlayAction(str(R.string.action_copy), R.drawable.ic_copy) { copy(text) })
         (matches.firstOrNull { it.kind == EntityKind.Link } ?: matches.firstOrNull())?.let { add(entityActions(it, primary = false).first()) }
         add(OverlayAction(str(R.string.action_share), R.drawable.ic_share) { launchExternal { SystemActions.shareText(context, text) } })
         if (!allSelected) add(OverlayAction(str(R.string.action_select_all), R.drawable.ic_select_all) { selectAllText() })
