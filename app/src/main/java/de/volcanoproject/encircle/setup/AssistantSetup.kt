@@ -3,13 +3,16 @@
 
 package de.volcanoproject.encircle.setup
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Process
 import android.provider.Settings
 import androidx.annotation.StringRes
 import androidx.core.content.edit
 import de.volcanoproject.encircle.R
 import de.volcanoproject.encircle.assist.AssistService
+import de.volcanoproject.encircle.assist.StubRecognitionService
 
 /** How the user moves around the system: buttons or gestures. */
 enum class Navigation { Buttons, Gestures }
@@ -79,6 +82,19 @@ object AssistantSetup {
     fun markOnboardingDone(context: Context) {
         prefs(context).edit { putBoolean(KEY_ONBOARDING_DONE, true) }
     }
+
+    /**
+     * adb command that stops Android from signing Encircle out at every user start, see
+     * [AssistService.isRoleHeldButDisconnected]. Only Settings or adb may set the recognizer, per user.
+     */
+    fun recognizerCommand(context: Context): String = recognizerCommand(
+        // UserHandle.getIdentifier() is hidden; hashCode() returns the same user id.
+        Process.myUserHandle().hashCode(),
+        ComponentName(context, StubRecognitionService::class.java).flattenToShortString(),
+    )
+
+    internal fun recognizerCommand(userId: Int, recognizer: String) =
+        "adb shell settings --user $userId put secure voice_recognition_service $recognizer"
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 

@@ -99,6 +99,7 @@ fun SetupSteps(
                 Button(onClick = onOpenAssistant) {
                     Text(stringResource(if (status.disconnected) R.string.setup_reconnect else R.string.setup_choose_assistant))
                 }
+                if (status.disconnected) PermanentFix()
             }
 
             Step(2, stringResource(R.string.setup_screen_title), state(1)) {
