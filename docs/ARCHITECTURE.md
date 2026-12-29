@@ -41,11 +41,19 @@ OCR engines report text in their own structure, which often does not match what 
 2. **Merge rows**: pieces on the same baseline with similar height become one line.
 3. **Group paragraphs**: a line joins the paragraph above it if the gap matches normal line spacing (and the paragraph's own rhythm), the text size is similar and the left edges line up or the lines overlap horizontally. Columns stay separate.
 
+### `analysis/CommunitySigil`
+
+ML Kit mostly reads the `!` of a community such as `!android@lemmy.world` as a letter or drops it, which leaves an e-mail address. `ScreenAnalyzer` therefore compares the start of every text with an `@` against the pixels and restores the `!` before anything else sees the text.
+
+### `analysis/CloserLook`
+
+If letters surround an `@` (or a `®` or `©`, a common misreading) but no address comes out, the text is probably garbled, such as `linux(@lemmy.ml`. That spot is enlarged and read once more, and the result replaces the first reading only if it is a complete address. The number of spots and the time are limited, because nothing is shown until this is done.
+
 ### `analysis/EntityFinder`
 
 Searches each paragraph's text for links (with scheme, `www.` or a bare domain with a known TLD), e-mail addresses (including `(at)`/`(dot)` spelling), Fediverse handles (`@name@instance`, `!community@instance`), phone numbers (not dates or amounts) and IBANs (with checksum). Links that wrap at a line end are joined. Matches map back to word indices, so the UI can underline them and select them as one unit.
 
-`FediverseDirectory` looks up what a handle's instance runs and which Android apps fit, in two bundled lists, so the app needs no network access. The originals are linked as git submodules in `fediverse/`. Every build turns them into resources and manifest entries with `scripts/fediverse.py`, and Dependabot opens a pull request when they change. The software also decides what the link to an account looks like. Only apps that are installed and accept that link are offered; Mastodon is the fallback because it looks up any profile link.
+`FediverseDirectory` looks up what a handle's instance runs and which Android apps fit, in two bundled lists, so the app needs no network access. The originals are linked as git submodules in `fediverse/`. Every build turns them into resources and manifest entries with `scripts/fediverse.py`, and Dependabot opens a pull request when they change. The software also decides what the link to an account looks like. Only apps that are installed and accept that link are offered; Mastodon is the fallback because it looks up any profile link. Apps that fit but take no profile links, such as Tusky, are offered for a post that mentions the account.
 
 ### `analysis/TextLayout`
 

@@ -150,7 +150,8 @@
     <string name="action_select_all">Alles auswählen</string>
     <string name="action_open_link">Link öffnen</string>
     <string name="action_open_in">In %s öffnen</string>
-    <string name="action_add_instance">Instanz-Info ergänzen</string>
+    <string name="action_mention_in">In %s erwähnen</string>
+    <string name="action_add_instance">Instanz auf GitHub ergänzen</string>
     <string name="action_copy_link">Link kopieren</string>
     <string name="action_write_email">E-Mail schreiben</string>
     <string name="action_copy_address">Adresse kopieren</string>

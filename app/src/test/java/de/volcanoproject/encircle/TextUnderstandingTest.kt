@@ -106,6 +106,8 @@ class TextUnderstandingTest {
         assertTrue(!LayoutBuilder.belongTogether("Ende.", "Neuer"))
         assertTrue(!LayoutBuilder.belongTogether("Ende.", "und"))
         assertTrue(LayoutBuilder.belongTogether("example.", "org/pfad"))
+        assertTrue(LayoutBuilder.belongTogether("!fediverse@lemmy", ".ml"))
+        assertTrue(!LayoutBuilder.belongTogether("Datei", ".gitignore"))
     }
 
     @Test

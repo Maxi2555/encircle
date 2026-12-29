@@ -153,7 +153,8 @@
     <string name="action_select_all">Select all</string>
     <string name="action_open_link">Open link</string>
     <string name="action_open_in">Open in %s</string>
-    <string name="action_add_instance">Add instance information</string>
+    <string name="action_mention_in">Mention in %s</string>
+    <string name="action_add_instance">Add instance on GitHub</string>
     <string name="action_copy_link">Copy link</string>
     <string name="action_write_email">Write email</string>
     <string name="action_copy_address">Copy address</string>

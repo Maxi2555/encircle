@@ -211,9 +211,9 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
             launch {
                 val t0 = SystemClock.elapsedRealtime()
                 try {
-                    val result = withTimeoutOrNull(OCR_TIMEOUT_MS) {
-                        val lines = ScreenAnalyzer.recognizeText(source)
-                        withContext(Dispatchers.Default) { readText(lines) }
+                    val result = withTimeoutOrNull(OCR_TIMEOUT_MS) { ScreenAnalyzer.recognizeText(source) }?.let { lines ->
+                        val checked = attempt { ScreenAnalyzer.recheckAddresses(source, lines) } ?: lines
+                        withContext(Dispatchers.Default) { readText(checked) }
                     }
                     val ms = SystemClock.elapsedRealtime() - t0
                     if (result == null) {
@@ -734,6 +734,13 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
             add(OverlayAction(str(R.string.action_open_link), R.drawable.ic_link, primary && apps.isEmpty()) {
                 launchExternal { SystemActions.openUri(context, url) }
             })
+            if (!handle.isCommunity) {
+                SystemActions.mentionApps(context, value, url, clients).take(MAX_FEDIVERSE_APPS - minOf(apps.size, MAX_FEDIVERSE_APPS)).forEach { app ->
+                    add(OverlayAction(str(R.string.action_mention_in, app.label), R.drawable.ic_edit) {
+                        launchExternal { SystemActions.launch(context, app.intent) }
+                    })
+                }
+            }
             if (software == null) {
                 add(OverlayAction(str(R.string.action_add_instance), R.drawable.ic_add) {
                     launchExternal { SystemActions.openUri(context, ADD_INSTANCE_URL + handle.instance) }

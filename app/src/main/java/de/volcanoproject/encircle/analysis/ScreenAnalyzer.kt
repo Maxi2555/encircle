@@ -5,6 +5,7 @@ package de.volcanoproject.encircle.analysis
 
 import android.content.res.Resources
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.graphics.Matrix
 import android.util.Log
 import androidx.annotation.StringRes
@@ -24,6 +25,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import zxingcpp.BarcodeReader
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -42,6 +44,11 @@ class ScanSource(val bitmap: Bitmap, private val offset: Offset = Offset.Zero, p
  */
 object ScreenAnalyzer {
     private const val TAG = "ScreenAnalyzer"
+
+    // Each recheck costs time before any text shows up, so a screen full of garbled text must not add up.
+    private const val MAX_RECHECKS = 4
+    private const val RECHECK_TIMEOUT_MS = 1000L
+    private const val RECHECK_FACTOR = 3f
 
     private val textRecognizer by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
 
@@ -86,12 +93,12 @@ object ScreenAnalyzer {
         if (bitmap.config == Bitmap.Config.ARGB_8888) bitmap else bitmap.copy(Bitmap.Config.ARGB_8888, false)
 
     /** Both engines miss small print and codes that they do read once enlarged, even though no detail is added. */
-    fun enlarge(bitmap: Bitmap, area: Rect): ScanSource {
+    fun enlarge(bitmap: Bitmap, area: Rect, maxFactor: Float = Float.MAX_VALUE): ScanSource {
         val x = area.left.toInt().coerceIn(0, bitmap.width - 1)
         val y = area.top.toInt().coerceIn(0, bitmap.height - 1)
         val w = ceil(area.right).toInt().coerceIn(x + 1, bitmap.width) - x
         val h = ceil(area.bottom).toInt().coerceIn(y + 1, bitmap.height) - y
-        val factor = min(bitmap.width / w.toFloat(), bitmap.height / h.toFloat())
+        val factor = minOf(bitmap.width / w.toFloat(), bitmap.height / h.toFloat(), maxFactor)
         val matrix = Matrix().apply { setScale(factor, factor) }
         return ScanSource(Bitmap.createBitmap(bitmap, x, y, w, h, matrix, true), Offset(x.toFloat(), y.toFloat()), factor)
     }
@@ -99,6 +106,17 @@ object ScreenAnalyzer {
     suspend fun recognizeText(source: ScanSource): List<RawLine> {
         val text = textRecognizer.process(InputImage.fromBitmap(source.bitmap, 0)).await()
         return withContext(Dispatchers.Default) { text.toLines(source) }
+    }
+
+    suspend fun recheckAddresses(source: ScanSource, lines: List<RawLine>): List<RawLine> {
+        var result = lines
+        withTimeoutOrNull(RECHECK_TIMEOUT_MS) {
+            for (spot in withContext(Dispatchers.Default) { CloserLook.spots(lines) }.take(MAX_RECHECKS)) {
+                val closer = withContext(Dispatchers.Default) { enlarge(source.bitmap, spot.area, RECHECK_FACTOR) }
+                result = CloserLook.correct(result, spot, recognizeText(closer))
+            }
+        }
+        return result
     }
 
     /** [res] translates format names such as "QR code"; the warm-up passes none and gets English. */
@@ -161,8 +179,22 @@ object ScreenAnalyzer {
 
     private fun Text.toLines(source: ScanSource): List<RawLine> = textBlocks.flatMapIndexed { bi, b ->
         b.lines.map { l ->
-            RawLine(l.elements.mapNotNull { e -> e.boundingBox?.let { RawElement(e.text, it.toScreenshot(source), e.confidence) } }, bi)
+            RawLine(l.elements.mapNotNull { e -> e.boundingBox?.let { RawElement(source.bitmap.withSigil(e.text, it), it.toScreenshot(source), e.confidence) } }, bi)
         }
+    }
+
+    private fun Bitmap.withSigil(text: String, box: AndroidRect): String {
+        if (!CommunitySigil.mayBeMissing(text)) return text
+        val margin = box.height() / 12
+        val left = (box.left - margin).coerceIn(0, width)
+        val top = box.top.coerceIn(0, height)
+        val w = min((box.height() * CommunitySigil.WIDTH).toInt(), width - left)
+        val h = min(box.height(), height - top)
+        if (w <= 0 || h <= 0) return text
+        val pixels = IntArray(w * h)
+        getPixels(pixels, 0, w, left, top, w, h)
+        for (i in pixels.indices) pixels[i] = pixels[i].let { (Color.red(it) * 77 + Color.green(it) * 150 + Color.blue(it) * 29) shr 8 }
+        return CommunitySigil.restore(text, pixels, w)
     }
 
     private fun AndroidRect.toScreenshot(source: ScanSource) = Rect(

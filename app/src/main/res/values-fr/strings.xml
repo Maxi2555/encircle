@@ -158,7 +158,8 @@
     <string name="action_select_all">Tout sélectionner</string>
     <string name="action_open_link">Ouvrir le lien</string>
     <string name="action_open_in">Ouvrir dans %s</string>
-    <string name="action_add_instance">Ajouter des infos sur l’instance</string>
+    <string name="action_mention_in">Mentionner dans %s</string>
+    <string name="action_add_instance">Ajouter l’instance sur GitHub</string>
     <string name="action_copy_link">Copier le lien</string>
     <string name="action_write_email">Écrire un e-mail</string>
     <string name="action_copy_address">Copier l’adresse</string>

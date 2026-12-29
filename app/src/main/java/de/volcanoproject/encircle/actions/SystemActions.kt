@@ -28,7 +28,6 @@ import java.io.File
 object SystemActions {
     private const val TAG = "SystemActions"
     private const val SHARED_DIR = "shared"
-
     private const val MASTODON = "org.joinmastodon.android"
     private const val SHARED_MAX_AGE_MS = 60 * 60 * 1000L
 
@@ -60,16 +59,28 @@ object SystemActions {
     /** Installed apps from [clients] that open [url]; Mastodon if there are none or if [preferMastodon] is set. */
     fun fediverseApps(context: Context, url: String, clients: List<FediverseClient>, preferMastodon: Boolean): List<AppTarget> {
         val view = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-        val pm = context.packageManager
-        fun target(intent: Intent) = pm.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
-            ?.let { AppTarget(it.activityInfo.applicationInfo.loadLabel(pm).toString(), intent) }
         // Mastodon declares links to its own instances only, but looks up any profile link it is handed.
         val mastodon = Intent(view).setClassName(MASTODON, "$MASTODON.MainActivity")
-        val matching = clients.filter { it.packageName != MASTODON }.mapNotNull { target(Intent(view).setPackage(it.packageName)) }
+        val matching = clients.filter { it.packageName != MASTODON }.mapNotNull { target(context, Intent(view).setPackage(it.packageName)) }
         return when {
-            preferMastodon -> listOfNotNull(target(mastodon)) + matching
-            else -> matching.ifEmpty { listOfNotNull(target(mastodon)) }
+            preferMastodon -> listOfNotNull(target(context, mastodon)) + matching
+            else -> matching.ifEmpty { listOfNotNull(target(context, mastodon)) }
         }
+    }
+
+    /** Installed apps from [clients] that cannot open [url], such as Tusky, but start a post with [handle]. */
+    fun mentionApps(context: Context, handle: String, url: String, clients: List<FediverseClient>): List<AppTarget> {
+        val view = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "$handle ")
+        return clients
+            .filter { it.packageName != MASTODON && target(context, Intent(view).setPackage(it.packageName)) == null }
+            .mapNotNull { target(context, Intent(send).setPackage(it.packageName)) }
+    }
+
+    private fun target(context: Context, intent: Intent): AppTarget? {
+        val pm = context.packageManager
+        val activity = pm.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo ?: return null
+        return AppTarget(activity.applicationInfo.loadLabel(pm).toString(), intent)
     }
 
     fun email(context: Context, to: String, subject: String? = null, body: String? = null): Boolean =
