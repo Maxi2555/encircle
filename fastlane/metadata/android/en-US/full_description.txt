@@ -17,9 +17,9 @@ BEAUTIFUL AND FAST
 Material You in your wallpaper's colours, light and dark, with lively animations. The frozen screen appears instantly; text and codes are recognized in parallel.
 
 PRIVATE BY DESIGN
-Everything runs on your device. Encircle has no internet permission and cannot send anything. No ads, no tracking, no account. Encircle is open source (Apache 2.0): github.com/Maxi2555/encircle
+Your screen is read entirely on your device, offline. Encircle has no internet permission. Only the web searches and links you tap go online, in your browser. No ads, no tracking, no account. Encircle is open source (Apache 2.0): github.com/Maxi2555/encircle
 
 SETTING IT UP
 Android only starts apps like this as the digital assistant. Open Encircle after installing and tap "Assistent auswählen" (choose assistant). Then start Encircle by long-pressing home or with your device's assistant gesture. The app walks you through what applies to your phone.
 
-Notes: The user interface is in German for now. Text recognition uses Google ML Kit, running offline on the device. Apps that block screenshots (such as banking apps) cannot be read.
+Notes: The user interface is in German for now. Text recognition uses Google ML Kit, which is built into the app and runs offline. Apps that block screenshots (such as banking apps) cannot be read.

@@ -3,7 +3,7 @@
 <img src="fastlane/metadata/android/de-DE/images/featureGraphic.png" alt="Encircle: markieren, kopieren, teilen. Alles bleibt auf dem Gerät." width="100%">
 
 **Circle to Search, nur ohne Google.**
-Text, Links und Codes überall auf dem Android-Bildschirm markieren, dann kopieren, teilen oder öffnen. Alles bleibt auf dem Gerät.
+Text, Links und Codes überall auf dem Android-Bildschirm markieren, dann kopieren, teilen, öffnen oder danach suchen. Der Bildschirm wird komplett offline ausgelesen.
 
 [English](README.md)
 
@@ -11,7 +11,7 @@ Text, Links und Codes überall auf dem Android-Bildschirm markieren, dann kopier
 
 ---
 
-Encircle meldet sich als digitaler Assistent des Handys an. Beim Aufruf (Home gedrückt halten oder die Assistenten-Geste) friert es den aktuellen Bildschirm ein und lässt dich auswählen, was du brauchst, so wie bei Circle to Search. Kein Konto, keine Internet-Berechtigung. Eine Websuche gibt es nur, wenn du darauf tippst, und sie öffnet sich in deinem Browser.
+Encircle meldet sich als digitaler Assistent des Handys an. Beim Aufruf (Home gedrückt halten oder die Assistenten-Geste) friert es den aktuellen Bildschirm ein und lässt dich auswählen, was du brauchst, so wie bei Circle to Search. Alles, was Encircle zum Auslesen des Bildschirms macht, läuft offline auf dem Gerät, ohne Konto und ohne Internet-Berechtigung. Online geht nur, was du von dort aus öffnest: Eine Websuche oder ein Link öffnet sich in deinem Browser, wenn du darauf tippst.
 
 ## Funktionen
 
@@ -21,8 +21,8 @@ Encircle meldet sich als digitaler Assistent des Handys an. Beim Aufruf (Home ge
 - **Alle gängigen Codes.** QR, Micro-QR, rMQR, Data Matrix, Aztec, PDF417, MaxiCode, EAN/UPC, Code 128/39/93, ITF, Codabar und GS1 DataBar werden erkannt. WLAN-Codes verbinden, Visitenkarten werden gespeichert, Termine landen im Kalender, Links öffnen sich.
 - **Sauberer Text beim Kopieren.** Zeilen werden zu Absätzen zusammengeführt, Silbentrennung am Zeilenende entfernt, Listen behalten ihre Umbrüche.
 - **Material You.** Dynamische Farben aus dem Hintergrundbild, hell und dunkel, lebendige und schnelle Animationen.
-- **Websuche.** Markierter Text lässt sich im Standardbrowser mit der dort eingestellten Suchmaschine suchen.
-- **Datenschutz von Grund auf.** Die Erkennung läuft komplett auf dem Gerät, die App hat keine Internet-Berechtigung. Siehe [PRIVACY](docs/PRIVACY.md).
+- **Websuche.** Markierter Text lässt sich im Standardbrowser mit der dort eingestellten Suchmaschine suchen. Nimmt der Browser keine Suchen von anderen Apps an, wie manche Chrome-Versionen, öffnet sich stattdessen DuckDuckGo. Die Suche selbst läuft natürlich nicht offline.
+- **Datenschutz von Grund auf.** Text und Codes werden komplett auf dem Gerät erkannt, die App hat keine Internet-Berechtigung. Von Google stammt nur die Texterkennung ML Kit, die in der App steckt und offline läuft, ohne Google-Play-Dienste. Siehe [PRIVACY](docs/PRIVACY.md).
 
 ## Installation
 

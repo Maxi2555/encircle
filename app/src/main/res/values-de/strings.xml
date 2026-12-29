@@ -12,7 +12,7 @@
     <string name="home_usage_7">Mit zwei Fingern lässt sich der Bildschirm zoomen und verschieben. Vergrößert werden kleine Texte und Codes erneut gelesen, verkleinert sind die Ränder besser erreichbar.</string>
     <string name="home_usage_8">Die Leiste unten lässt sich nach oben schieben, um verdeckte Inhalte zu sehen. Ganz nach oben hinausschieben oder Zurück schließt Encircle.</string>
     <string name="home_try_title">Zum Testen</string>
-    <string name="home_try_text">Encircle läuft komplett auf dem Gerät. Es hat selbst keinen Internetzugriff; erst wenn du auf eine Suche oder einen Link tippst, öffnet dein Browser sie. Probier es an diesem Absatz aus: Tippe auf ein Wort, wische quer darüber oder kreise ihn ein. Links wie https://example.org und Adressen wie hallo@example.org werden erkannt.</string>
+    <string name="home_try_text">Encircle liest deinen Bildschirm komplett offline auf dem Gerät aus. Online geht nur eine Websuche oder ein Link, den du antippst, und zwar in deinem Browser. Probier es an diesem Absatz aus: Tippe auf ein Wort, wische quer darüber oder kreise ihn ein. Links wie https://example.org und Adressen wie hallo@example.org werden erkannt.</string>
     <string name="home_diagnostics_title">Letzter Aufruf</string>
     <string name="home_licenses">Encircle ist freie Software unter der Apache-Lizenz 2.0, Quellcode: github.com/Maxi2555/encircle. Barcodes: zxing-cpp (Apache-2.0). Texterkennung: Google ML Kit (proprietär, offline auf dem Gerät). Icons: Material Design Icons (Apache-2.0).</string>
     <string name="setup_title">Einrichtung</string>
@@ -57,11 +57,11 @@
     <string name="onboarding_back">Zurück</string>
     <string name="onboarding_next">Weiter</string>
     <string name="onboarding_start">Los geht’s</string>
-    <string name="onboarding_tagline">Text, Links und Codes auf deinem Bildschirm markieren, kopieren und teilen. Komplett offline.</string>
+    <string name="onboarding_tagline">Text, Links und Codes auf deinem Bildschirm markieren, kopieren und teilen. Die Erkennung läuft komplett offline.</string>
     <string name="onboarding_step">Schritt %1$d von %2$d</string>
     <string name="onboarding_page">Seite %1$d von %2$d</string>
     <string name="onboarding_assistant_text">Android startet nur den digitalen Assistenten über einen Kurzbefehl wie langes Drücken auf Home. Wähle dafür Encircle als Assistenten aus und bestätige den Hinweis.</string>
-    <string name="onboarding_screen_text">Schalte auf derselben Seite „Bildschirm- und App-Daten verwenden“ und, falls vorhanden, „Screenshot verwenden“ ein. Encircle liest den Bildschirm nur, wenn du es aufrufst, und alles bleibt auf dem Gerät.</string>
+    <string name="onboarding_screen_text">Schalte auf derselben Seite „Bildschirm- und App-Daten verwenden“ und, falls vorhanden, „Screenshot verwenden“ ein. Encircle liest den Bildschirm nur, wenn du es aufrufst, und nur auf dem Gerät.</string>
     <string name="onboarding_shortcut_text">%1$s Im nächsten Schritt probierst du ihn aus.</string>
     <string name="onboarding_practice_title">Probier es aus</string>
     <string name="onboarding_practice_text">Starte Encircle jetzt über deinen Kurzbefehl: %1$s. Markiere dann den Satz unten oder tippe auf den QR-Code.</string>

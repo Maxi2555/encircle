@@ -15,7 +15,7 @@
     <string name="home_usage_7">Zoom and move the screen with two fingers. Zoomed in, small text and codes are read again. Zoomed out, the edges are easier to reach.</string>
     <string name="home_usage_8">Push the bar at the bottom up to see what it covers. Push it out at the top, or go back, to close Encircle.</string>
     <string name="home_try_title">Try it here</string>
-    <string name="home_try_text">Encircle runs entirely on your device. It has no internet access of its own; only when you tap a search or a link does your browser open it. Try it on this paragraph: tap a word, swipe across it or circle it. Links like https://example.org and addresses like hello@example.org are recognized.</string>
+    <string name="home_try_text">Encircle reads your screen entirely offline, on your device. Only a web search or a link you tap goes online, in your browser. Try it on this paragraph: tap a word, swipe across it or circle it. Links like https://example.org and addresses like hello@example.org are recognized.</string>
     <string name="home_diagnostics_title">Last invocation</string>
     <string name="home_licenses">Encircle is free software under the Apache License 2.0, source code: github.com/Maxi2555/encircle. Barcodes: zxing-cpp (Apache-2.0). Text recognition: Google ML Kit (proprietary, offline on the device). Icons: Material Design Icons (Apache-2.0).</string>
     <string name="setup_title">Setup</string>
@@ -60,11 +60,11 @@
     <string name="onboarding_back">Back</string>
     <string name="onboarding_next">Next</string>
     <string name="onboarding_start">Let’s go</string>
-    <string name="onboarding_tagline">Select, copy and share text, links and codes on your screen. Completely offline.</string>
+    <string name="onboarding_tagline">Select, copy and share text, links and codes on your screen. Recognition is completely offline.</string>
     <string name="onboarding_step">Step %1$d of %2$d</string>
     <string name="onboarding_page">Page %1$d of %2$d</string>
     <string name="onboarding_assistant_text">Android only starts the digital assistant with a shortcut such as a long press on Home. Choose Encircle as the assistant and confirm the notice.</string>
-    <string name="onboarding_screen_text">On the same page, turn on “Use text from screen” and, where offered, “Use screenshot”. Encircle only reads the screen when you call it, and everything stays on your device.</string>
+    <string name="onboarding_screen_text">On the same page, turn on “Use text from screen” and, where offered, “Use screenshot”. Encircle only reads the screen when you call it, and does so entirely on your device.</string>
     <string name="onboarding_shortcut_text">%1$s You will try it in the next step.</string>
     <string name="onboarding_practice_title">Try it</string>
     <string name="onboarding_practice_text">Start Encircle now with your shortcut: %1$s. Then select the sentence below or tap the QR code.</string>
