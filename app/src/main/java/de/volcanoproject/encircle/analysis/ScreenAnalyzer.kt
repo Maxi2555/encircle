@@ -30,7 +30,6 @@ import zxingcpp.BarcodeReader
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.math.ceil
-import kotlin.math.min
 import android.graphics.Rect as AndroidRect
 
 /** An image to scan: the screenshot, or a part of it at [offset] enlarged by [factor]. */
@@ -179,22 +178,41 @@ object ScreenAnalyzer {
 
     private fun Text.toLines(source: ScanSource): List<RawLine> = textBlocks.flatMapIndexed { bi, b ->
         b.lines.map { l ->
-            RawLine(l.elements.mapNotNull { e -> e.boundingBox?.let { RawElement(source.bitmap.withSigil(e.text, it), it.toScreenshot(source), e.confidence) } }, bi)
+            RawLine(l.elements.mapNotNull { it.toRaw(source) }, bi)
+        }
+    }
+
+    private fun Text.Element.toRaw(source: ScanSource): RawElement? {
+        val bounds = boundingBox ?: return null
+        val restored = source.bitmap.withSigil(text, bounds)
+        val box = bounds.toScreenshot(source)
+        val reported = symbols.mapNotNull { s -> s.boundingBox?.let { RawSymbol(s.text, it.toScreenshot(source)) } }
+        val drawn = if (CharacterEdges.needInk(restored, reported)) source.inkSymbols(restored, bounds) else null
+        return RawElement(restored, box, confidence, CharacterEdges.of(restored, box, drawn ?: reported))
+    }
+
+    private fun ScanSource.inkSymbols(text: String, bounds: AndroidRect): List<RawSymbol>? {
+        val area = AndroidRect(bounds)
+        if (!area.intersect(0, 0, bitmap.width, bitmap.height)) return null
+        val columns = Ink.columns(bitmap.luminance(area), area.width())
+        return CharacterEdges.match(text, columns)?.map { (character, x) ->
+            RawSymbol(character, AndroidRect(area.left + x.first, area.top, area.left + x.last + 1, area.bottom).toScreenshot(this))
         }
     }
 
     private fun Bitmap.withSigil(text: String, box: AndroidRect): String {
         if (!CommunitySigil.mayBeMissing(text)) return text
-        val margin = box.height() / 12
-        val left = (box.left - margin).coerceIn(0, width)
-        val top = box.top.coerceIn(0, height)
-        val w = min((box.height() * CommunitySigil.WIDTH).toInt(), width - left)
-        val h = min(box.height(), height - top)
-        if (w <= 0 || h <= 0) return text
-        val pixels = IntArray(w * h)
-        getPixels(pixels, 0, w, left, top, w, h)
+        val left = box.left - box.height() / 12
+        val area = AndroidRect(left, box.top, left + (box.height() * CommunitySigil.WIDTH).toInt(), box.bottom)
+        if (!area.intersect(0, 0, width, height)) return text
+        return CommunitySigil.restore(text, luminance(area), area.width())
+    }
+
+    private fun Bitmap.luminance(area: AndroidRect): IntArray {
+        val pixels = IntArray(area.width() * area.height())
+        getPixels(pixels, 0, area.width(), area.left, area.top, area.width(), area.height())
         for (i in pixels.indices) pixels[i] = pixels[i].let { (Color.red(it) * 77 + Color.green(it) * 150 + Color.blue(it) * 29) shr 8 }
-        return CommunitySigil.restore(text, pixels, w)
+        return pixels
     }
 
     private fun AndroidRect.toScreenshot(source: ScanSource) = Rect(

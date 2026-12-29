@@ -5,11 +5,27 @@ package de.volcanoproject.encircle.analysis
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.sqrt
 
-/** One recognized word. All coordinates are screenshot pixels. */
-class Word(val index: Int, val text: String, val box: Rect, val line: Int, val block: Int)
+/** One recognized word; [edges] are its [CharacterEdges]. All coordinates are screenshot pixels. */
+class Word(
+    val index: Int,
+    val text: String,
+    val box: Rect,
+    val line: Int,
+    val block: Int,
+    val edges: FloatArray = CharacterEdges.even(text, box),
+) {
+    /** The place between two characters closest to [x]; never inside a surrogate pair. */
+    fun charAt(x: Float): Int = edges.indices.filterNot(::splitsPair).minBy { abs(edges[it] - x) }
+
+    fun charAfter(char: Int) = if (splitsPair(char + 1)) char + 2 else char + 1
+    fun charBefore(char: Int) = if (splitsPair(char - 1)) char - 2 else char - 1
+
+    private fun splitsPair(char: Int) = char in 1 until text.length && text[char - 1].isHighSurrogate() && text[char].isLowSurrogate()
+}
 
 class TextLine(val index: Int, val block: Int, val first: Int, val last: Int, val box: Rect)
 
@@ -18,12 +34,12 @@ class TextBlock(val index: Int, val first: Int, val last: Int, val firstLine: In
 
 /**
  * Words in reading order plus their line and paragraph structure.
- * Selections are expressed as sorted word indices into [words].
+ * A [TextSelection] refers to its words by their index in [words].
  */
 class TextLayout(val words: List<Word>, val lines: List<TextLine>, val blocks: List<TextBlock>) {
 
     val isEmpty: Boolean get() = words.isEmpty()
-    val allIndices: IntArray by lazy { IntArray(words.size) { it } }
+    val all: TextSelection by lazy { TextSelection(words.indices) }
 
     /** The word under [p], allowing [slop] pixels of tolerance. Prefers the closest, then the smallest box. */
     fun wordAt(p: Offset, slop: Float): Int? {
@@ -54,6 +70,51 @@ class TextLayout(val words: List<Word>, val lines: List<TextLine>, val blocks: L
         return best.takeIf { it >= 0 && bestDist <= maxDist }
     }
 
+    /** The place between two characters closest to [p], in the word [nearestWord] finds. */
+    fun nearestPosition(p: Offset, maxDist: Float): TextPosition? =
+        nearestWord(p, maxDist)?.let { TextPosition(it, words[it].charAt(p.x)) }
+
+    fun startOf(s: TextSelection) = TextPosition(s.first, s.cutStart)
+    fun endOf(s: TextSelection) = TextPosition(s.last, words[s.last].text.length - s.cutEnd)
+
+    fun startX(s: TextSelection) = words[s.first].edges[s.cutStart]
+    fun endX(s: TextSelection) = words[s.last].run { edges[text.length - s.cutEnd] }
+
+    /** Everything between two places in any order, or null if there is no character between them. */
+    fun between(a: TextPosition, b: TextPosition): TextSelection? {
+        var start = minOf(a, b)
+        var end = maxOf(a, b)
+        if (start.char == words[start.word].text.length) start = TextPosition(start.word + 1, 0)
+        if (end.char == 0) end = TextPosition(end.word - 1, words.getOrNull(end.word - 1)?.text?.length ?: 0)
+        if (start >= end) return null
+        val ids = (start.word..end.word).toList().toIntArray()
+        return TextSelection(ids, start.char, words[end.word].text.length - end.char)
+    }
+
+    /** The character that starts at [p], or the last one of the word if [p] is its end. */
+    fun characterAt(p: TextPosition): TextSelection {
+        val word = words[p.word]
+        val start = if (p.char < word.text.length) p.char else word.charBefore(p.char)
+        return TextSelection(intArrayOf(p.word), start, word.text.length - word.charAfter(start))
+    }
+
+    /** [s] with its start moved to [p]. The start may pass the end, and at least one character stays selected. */
+    fun moveStart(s: TextSelection, p: TextPosition): TextSelection {
+        val end = endOf(s)
+        val moved = between(p, end) ?: characterAt(TextPosition(end.word, words[end.word].charBefore(end.char)))
+        return moved.withGapsOf(s) ?: s
+    }
+
+    /** [s] with its end moved to [p], the counterpart of [moveStart]. */
+    fun moveEnd(s: TextSelection, p: TextPosition): TextSelection {
+        val start = startOf(s)
+        val moved = between(start, p) ?: characterAt(start)
+        return moved.withGapsOf(s) ?: s
+    }
+
+    /** Words a lasso left out between the ends of [s] stay out; beyond its ends, everything is taken. */
+    private fun TextSelection.withGapsOf(s: TextSelection) = filter { it in s || it !in s.first..s.last }
+
     fun blockRange(i: Int): IntRange = blocks[words[i].block].let { it.first..it.last }
 
     fun sentenceRange(i: Int): IntRange {
@@ -75,10 +136,10 @@ class TextLayout(val words: List<Word>, val lines: List<TextLine>, val blocks: L
      * real line breaks where a line clearly ends early or a list starts, blank lines between paragraphs,
      * and hyphens at line ends removed when the word continues on the next line.
      */
-    fun textOf(indices: IntArray): String {
+    fun textOf(selection: TextSelection): String {
         val sb = StringBuilder()
         var prev: Word? = null
-        for (i in indices) {
+        for (i in selection.ids) {
             val w = words[i]
             val p = prev
             if (p != null) {
@@ -90,7 +151,9 @@ class TextLayout(val words: List<Word>, val lines: List<TextLine>, val blocks: L
                     else -> sb.append(' ')
                 }
             }
-            sb.append(w.text)
+            val from = if (i == selection.first) selection.cutStart else 0
+            val to = w.text.length - if (i == selection.last) selection.cutEnd else 0
+            sb.append(w.text, from, to)
             prev = w
         }
         return sb.toString()

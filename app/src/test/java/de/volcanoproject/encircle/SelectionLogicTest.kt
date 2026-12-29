@@ -58,14 +58,14 @@ class SelectionLogicTest {
         )
         assertEquals(
             "Das ist ein langer Satz der weiter geht und hier endet.\n\nZweiter Absatz.",
-            l.textOf(l.allIndices),
+            l.textOf(l.all),
         )
     }
 
     @Test
     fun textOf_keepsBreakForShortLinesAndLists() {
         val l = layoutOf(listOf("Einkaufsliste mit vielen Dingen", "- Milch", "- Brot und Butter"))
-        assertEquals("Einkaufsliste mit vielen Dingen\n- Milch\n- Brot und Butter", l.textOf(l.allIndices))
+        assertEquals("Einkaufsliste mit vielen Dingen\n- Milch\n- Brot und Butter", l.textOf(l.all))
     }
 
     @Test

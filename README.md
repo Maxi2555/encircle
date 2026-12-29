@@ -19,7 +19,7 @@ Encircle registers as your phone's digital assistant. When you invoke it (long-p
 
 ## Features
 
-- **Smart text selection.** Tap a word, tap again for the sentence, a third time for the paragraph. Long-press selects the paragraph. Swipe over text like a highlighter, swipe diagonally across a paragraph to take all of it, or draw a circle around anything. Handles adjust the selection.
+- **Smart text selection.** Tap a word, tap again for the sentence, a third time for the paragraph. Long-press selects the paragraph. Swipe over text like a highlighter, swipe diagonally across a paragraph to take all of it, or draw a circle around anything. Handles adjust the selection character by character.
 - **Zoom.** Pinch to enlarge small print; the visible part is then scanned again for text and codes that were too small before. Zoom out for a border that makes the screen edges easy to reach.
 - **Links, addresses, numbers.** Links, e-mail addresses, Fediverse handles, phone numbers and IBANs are found anywhere on screen and underlined, even when they wrap over two lines or are written as `name (at) example (dot) org`. One tap selects the whole thing and offers the right action.
 - **Web search.** Selected text can be searched in your default browser, with the search engine set there. If the browser does not accept searches from other apps, as with some versions of Chrome, DuckDuckGo opens instead. The search itself is of course not offline.

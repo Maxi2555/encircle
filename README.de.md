@@ -15,7 +15,7 @@ Encircle meldet sich als digitaler Assistent des Handys an. Beim Aufruf (Home ge
 
 ## Funktionen
 
-- **Intelligente Textauswahl.** Tippen markiert ein Wort, erneutes Tippen den Satz, ein drittes Mal den Absatz. Langes Drücken markiert den Absatz. Über Text wischen markiert wie ein Textmarker, diagonal über einen Absatz nimmt den ganzen Absatz, Einkreisen nimmt alles im Kreis. Griffe passen die Auswahl an.
+- **Intelligente Textauswahl.** Tippen markiert ein Wort, erneutes Tippen den Satz, ein drittes Mal den Absatz. Langes Drücken markiert den Absatz. Über Text wischen markiert wie ein Textmarker, diagonal über einen Absatz nimmt den ganzen Absatz, Einkreisen nimmt alles im Kreis. Griffe passen die Auswahl Zeichen für Zeichen an.
 - **Zoom.** Mit zwei Fingern lässt sich Kleingedrucktes vergrößern; der sichtbare Teil wird dann erneut nach Text und Codes durchsucht, die vorher zu klein waren. Verkleinert entsteht ein Rand, der die Bildschirmkanten gut erreichbar macht.
 - **Links, Adressen, Nummern.** Links, E-Mail-Adressen, Fediverse-Adressen, Telefonnummern und IBANs werden überall auf dem Bildschirm gefunden und unterstrichen, auch wenn sie über zwei Zeilen umbrechen oder als `name (at) example (dot) org` geschrieben sind. Ein Tippen markiert sie vollständig und bietet die passende Aktion an.
 - **Alle gängigen Codes.** QR, Micro-QR, rMQR, Data Matrix, Aztec, PDF417, MaxiCode, EAN/UPC, Code 128/39/93, ITF, Codabar und GS1 DataBar werden erkannt. WLAN-Codes verbinden, Visitenkarten werden gespeichert, Termine landen im Kalender, Links öffnen sich.

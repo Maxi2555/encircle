@@ -10,7 +10,7 @@
     <string name="home_usage_2">Long-press to select the whole paragraph.</string>
     <string name="home_usage_3">Swipe over text to select it like a highlighter, or across a paragraph to take all of it.</string>
     <string name="home_usage_4">Circle anything to select it. Without text, the area is selected as an image.</string>
-    <string name="home_usage_5">The handles move the start and end of the selection.</string>
+    <string name="home_usage_5">The handles move the start and end of the selection character by character.</string>
     <string name="home_usage_6">Recognized QR codes and barcodes light up. Tap one to see its content and actions.</string>
     <string name="home_usage_7">Zoom and move the screen with two fingers. Zoomed in, small text and codes are read again. Zoomed out, the edges are easier to reach.</string>
     <string name="home_usage_8">Push the bar at the bottom up to see what it covers. Push it out at the top, or go back, to close Encircle.</string>
