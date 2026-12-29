@@ -127,7 +127,7 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
 
     internal var viewport by mutableStateOf(Viewport()); private set
 
-    /** Set when a pinch ends close to the original size; the UI then animates [snapHome]. */
+    /** Set when a pinch ends close to the original size or the overlay closes; the UI then animates [snapHome]. */
     var snapping by mutableStateOf(false); private set
     private var snapFrom = Viewport()
 
@@ -272,8 +272,10 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
         scope.cancel()
     }
 
-    /** Animated close; the UI calls [finishNow] when the exit animation is done. */
+    /** Animated close, back at the original size first; the UI calls [finishNow] when the exit animation is done. */
     fun dismiss() {
+        rescan?.cancel()
+        if (!snapping && viewport != Viewport()) startSnap()
         exiting = true
     }
 
@@ -282,22 +284,29 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
     // ---------------------------------------------------------------- zoom
 
     fun onZoomStart() {
+        if (exiting) return
         rescan?.cancel()
         snapping = false
     }
 
     fun onZoom(from: Offset, to: Offset, factor: Float) {
+        if (exiting) return
         viewport = viewport.transform(from - baseOrigin, to - baseOrigin, factor, frame)
     }
 
     fun onZoomEnd() {
+        if (exiting) return
         if (!viewport.isNearHome) {
             lookCloser()
         } else if (viewport != Viewport()) {
-            snapFrom = viewport
-            snapping = true
+            startSnap()
             haptics(HapticFeedbackConstants.CLOCK_TICK)
         }
+    }
+
+    private fun startSnap() {
+        snapFrom = viewport
+        snapping = true
     }
 
     fun snapHome(t: Float) {

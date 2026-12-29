@@ -8,6 +8,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.util.lerp
+import kotlin.math.abs
 
 /**
  * How the frozen screen is zoomed and moved. [pan] is the position of its top-left corner; that and every
@@ -16,6 +17,9 @@ import androidx.compose.ui.util.lerp
 internal data class Viewport(val zoom: Float = 1f, val pan: Offset = Offset.Zero) {
 
     val isNearHome get() = zoom in HOME_ZOOM
+
+    /** Share of the full corner radius; it grows from 0 so that nothing jumps on displays with other corners. */
+    val rounding get() = (abs(zoom - 1f) / FULL_ROUNDING_ZOOM).coerceIn(0f, 1f)
 
     /** Zooms by [factor] while the content under [from] moves to [to], as far as the limits allow. */
     fun transform(from: Offset, to: Offset, factor: Float, frame: Size): Viewport {
@@ -40,6 +44,7 @@ internal data class Viewport(val zoom: Float = 1f, val pan: Offset = Offset.Zero
         private val HOME_ZOOM = 0.93f..1.08f
         private const val EDGE_MARGIN = 0.25f
         private const val FULL_MARGIN_ZOOM = 0.5f
+        private const val FULL_ROUNDING_ZOOM = 0.07f
 
         fun between(a: Viewport, b: Viewport, t: Float) = Viewport(lerp(a.zoom, b.zoom, t), lerp(a.pan, b.pan, t))
     }
