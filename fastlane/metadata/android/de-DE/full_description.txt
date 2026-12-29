@@ -1,4 +1,4 @@
-Encircle macht den ganzen Bildschirm auswählbar. Aufrufen, und der Bildschirm friert ein: Du tippst, wischst oder kreist ein, was du brauchst, und kopierst, teilst oder öffnest es. Ganz ohne Suche, ohne Konto und ohne Internet.
+Encircle macht den ganzen Bildschirm auswählbar. Aufrufen, und der Bildschirm friert ein: Du tippst, wischst oder kreist ein, was du brauchst, und kopierst, teilst oder öffnest es. Oder du suchst danach in deinem Browser. Ohne Konto und ohne Internet-Berechtigung.
 
 INTELLIGENT MARKIEREN
 • Tippen markiert ein Wort, erneut tippen den Satz, noch einmal den ganzen Absatz
@@ -17,9 +17,9 @@ SCHÖN UND SCHNELL
 Material You mit den Farben deines Hintergrundbilds, hell und dunkel, mit lebendigen Animationen. Der eingefrorene Bildschirm erscheint sofort, Text und Codes werden parallel erkannt.
 
 DATENSCHUTZ VON GRUND AUF
-Alles läuft auf deinem Gerät. Encircle hat keine Internet-Berechtigung und kann nichts verschicken. Keine Werbung, kein Tracking, kein Konto. Encircle ist Open Source (Apache 2.0): github.com/Maxi2555/encircle
+Dein Bildschirm wird komplett auf dem Gerät ausgelesen, offline. Encircle hat keine Internet-Berechtigung. Online gehen nur Websuchen und Links, die du antippst, und zwar in deinem Browser. Keine Werbung, kein Tracking, kein Konto. Encircle ist Open Source (Apache 2.0): github.com/Maxi2555/encircle
 
 SO RICHTEST DU ES EIN
 Android startet solche Apps nur als digitalen Assistenten. Öffne Encircle nach der Installation und tippe auf „Assistent auswählen“. Danach startest du Encircle mit langem Druck auf die Home-Taste oder mit der Assistenten-Geste deines Geräts. Die App zeigt dir Schritt für Schritt, was auf deinem Handy gilt.
 
-Hinweise: Die Texterkennung nutzt Google ML Kit, das offline auf dem Gerät läuft. Apps, die Screenshots sperren (etwa Banking-Apps), kann Encircle nicht lesen.
+Hinweise: Die Texterkennung nutzt Google ML Kit, das in der App steckt und offline läuft. Apps, die Screenshots sperren (etwa Banking-Apps), kann Encircle nicht lesen.

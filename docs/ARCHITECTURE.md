@@ -73,6 +73,8 @@ Coordinates: everything in the controller is in screenshot pixels. The UI keeps 
 
 `actions/SystemActions` wraps every hand-off to other apps: share, open, e-mail, dial, SMS, adding a Wi-Fi network, contact insert (vCard through `FileProvider`), calendar insert, clipboard. Each returns whether an app handled it, so the overlay can close or show "no suitable app".
 
+`actions/WebBrowsers` hands web searches to the default browser, or opens DuckDuckGo there if the browser does not accept searches from other apps.
+
 ## Tests
 
 Logic that does not need Android lives in plain Kotlin and is covered by JVM unit tests in `app/src/test`: selection rules, text reflow, layout rebuilding, entity detection and code parsing. Recognition bugs should be reproduced there with the raw OCR fragments from a real device.

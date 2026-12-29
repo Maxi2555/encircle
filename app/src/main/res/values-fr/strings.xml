@@ -12,7 +12,7 @@
     <string name="home_usage_7">Zoomez et déplacez l’écran avec deux doigts. En zoomant, les petits textes et codes sont relus. En dézoomant, les bords sont plus faciles à atteindre.</string>
     <string name="home_usage_8">Poussez la barre du bas vers le haut pour voir ce qu’elle cache. Pour fermer Encircle, faites-la sortir par le haut de l’écran ou revenez en arrière.</string>
     <string name="home_try_title">Essayez ici</string>
-    <string name="home_try_text">Encircle fonctionne entièrement sur votre appareil. Il ne cherche rien en ligne et n’envoie aucune donnée. Essayez-le sur ce paragraphe\u00A0: touchez un mot, glissez dessus ou entourez-le. Les liens comme https://example.org et les adresses comme bonjour@example.org sont reconnus.</string>
+    <string name="home_try_text">Encircle analyse votre écran entièrement hors ligne, sur votre appareil. Seuls une recherche ou un lien que vous touchez passent en ligne, dans votre navigateur. Essayez-le sur ce paragraphe\u00A0: touchez un mot, glissez dessus ou entourez-le. Les liens comme https://example.org et les adresses comme bonjour@example.org sont reconnus.</string>
     <string name="home_diagnostics_title">Dernier lancement</string>
     <string name="home_licenses">Encircle est un logiciel libre sous licence Apache 2.0, code source\u00A0: github.com/Maxi2555/encircle. Codes-barres\u00A0: zxing-cpp (Apache-2.0). Reconnaissance de texte\u00A0: Google ML Kit (propriétaire, hors ligne sur l’appareil). Icônes\u00A0: Material Design Icons (Apache-2.0).</string>
     <string name="licenses_title">Licences open source</string>
@@ -60,11 +60,11 @@
     <string name="onboarding_back">Retour</string>
     <string name="onboarding_next">Suivant</string>
     <string name="onboarding_start">C’est parti</string>
-    <string name="onboarding_tagline">Sélectionnez, copiez et partagez le texte, les liens et les codes affichés à l’écran. Entièrement hors ligne.</string>
+    <string name="onboarding_tagline">Sélectionnez, copiez et partagez le texte, les liens et les codes affichés à l’écran. La reconnaissance se fait entièrement hors ligne.</string>
     <string name="onboarding_step">Étape %1$d sur %2$d</string>
     <string name="onboarding_page">Page %1$d sur %2$d</string>
     <string name="onboarding_assistant_text">Android ne peut lancer que l’assistant numérique avec un raccourci, comme un appui long sur le bouton d’accueil. Choisissez Encircle comme assistant et confirmez l’avertissement.</string>
-    <string name="onboarding_screen_text">Sur la même page, activez «\u00A0Utiliser le texte de l’écran\u00A0» et, si l’option est proposée, «\u00A0Utiliser une capture d’écran\u00A0». Encircle ne lit l’écran que lorsque vous le lancez, et tout reste sur votre appareil.</string>
+    <string name="onboarding_screen_text">Sur la même page, activez «\u00A0Utiliser le texte de l’écran\u00A0» et, si l’option est proposée, «\u00A0Utiliser une capture d’écran\u00A0». Encircle ne lit l’écran que lorsque vous le lancez, et uniquement sur votre appareil.</string>
     <string name="onboarding_shortcut_text">%1$s Vous l’essaierez à l’étape suivante.</string>
     <string name="onboarding_practice_title">Essayez</string>
     <string name="onboarding_practice_text">Lancez maintenant Encircle avec votre raccourci\u00A0: %1$s. Sélectionnez ensuite la phrase ci-dessous ou touchez le QR code.</string>
@@ -152,6 +152,7 @@
     <string name="action_show_code">Afficher\u00A0: %1$s</string>
     <string name="action_all_text">Tout le texte</string>
     <string name="action_share_screenshot">Partager la capture</string>
+    <string name="action_web_search">Rechercher sur le Web</string>
     <string name="action_copy">Copier</string>
     <string name="action_share">Partager</string>
     <string name="action_select_all">Tout sélectionner</string>

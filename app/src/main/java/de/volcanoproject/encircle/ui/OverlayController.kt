@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.get
 import de.volcanoproject.encircle.R
 import de.volcanoproject.encircle.actions.SystemActions
+import de.volcanoproject.encircle.actions.WebBrowsers
 import de.volcanoproject.encircle.analysis.CodeContent
 import de.volcanoproject.encircle.analysis.DetectedCode
 import de.volcanoproject.encircle.analysis.EntityFinder
@@ -129,7 +130,7 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
 
     internal var viewport by mutableStateOf(Viewport()); private set
 
-    /** Set when a pinch ends close to the original size; the UI then animates [snapHome]. */
+    /** Set when a pinch ends close to the original size or the overlay closes; the UI then animates [snapHome]. */
     var snapping by mutableStateOf(false); private set
     private var snapFrom = Viewport()
 
@@ -274,8 +275,10 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
         scope.cancel()
     }
 
-    /** Animated close; the UI calls [finishNow] when the exit animation is done. */
+    /** Animated close, back at the original size first; the UI calls [finishNow] when the exit animation is done. */
     fun dismiss() {
+        rescan?.cancel()
+        if (!snapping && viewport != Viewport()) startSnap()
         exiting = true
     }
 
@@ -284,22 +287,29 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
     // ---------------------------------------------------------------- zoom
 
     fun onZoomStart() {
+        if (exiting) return
         rescan?.cancel()
         snapping = false
     }
 
     fun onZoom(from: Offset, to: Offset, factor: Float) {
+        if (exiting) return
         viewport = viewport.transform(from - baseOrigin, to - baseOrigin, factor, frame)
     }
 
     fun onZoomEnd() {
+        if (exiting) return
         if (!viewport.isNearHome) {
             lookCloser()
         } else if (viewport != Viewport()) {
-            snapFrom = viewport
-            snapping = true
+            startSnap()
             haptics(HapticFeedbackConstants.CLOCK_TICK)
         }
+    }
+
+    private fun startSnap() {
+        snapFrom = viewport
+        snapping = true
     }
 
     fun snapHome(t: Float) {
@@ -680,8 +690,9 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
             add(OverlayAction(str(R.string.action_share), R.drawable.ic_share) { launchExternal { SystemActions.shareText(context, exact.value) } })
             return@buildList
         }
-        // A longer selection: copying comes first, the first link or address inside is offered next to it.
-        add(OverlayAction(str(R.string.action_copy), R.drawable.ic_copy, primary = true) { copy(text) })
+        // Any other text: searching comes first, then copying and the first link or address inside.
+        add(OverlayAction(str(R.string.action_web_search), R.drawable.ic_search, primary = true) { launchExternal { WebBrowsers.search(context, text) } })
+        add(OverlayAction(str(R.string.action_copy), R.drawable.ic_copy) { copy(text) })
         (matches.firstOrNull { it.kind == EntityKind.Link } ?: matches.firstOrNull())?.let { add(entityActions(it, primary = false).first()) }
         add(OverlayAction(str(R.string.action_share), R.drawable.ic_share) { launchExternal { SystemActions.shareText(context, text) } })
         if (!allSelected) add(OverlayAction(str(R.string.action_select_all), R.drawable.ic_select_all) { selectAllText() })
