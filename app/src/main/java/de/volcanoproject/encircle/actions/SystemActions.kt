@@ -9,6 +9,7 @@ import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.Uri
 import android.net.wifi.WifiNetworkSuggestion
@@ -18,14 +19,17 @@ import android.provider.CalendarContract
 import android.provider.Settings
 import android.util.Log
 import androidx.core.content.FileProvider
+import androidx.core.net.toUri
 import de.volcanoproject.encircle.R
 import de.volcanoproject.encircle.analysis.CodeContent
+import de.volcanoproject.encircle.analysis.FediverseClient
 import java.io.File
 
 /** Thin wrappers around the system intents the overlay can fire. Each returns false if nothing handled it. */
 object SystemActions {
     private const val TAG = "SystemActions"
     private const val SHARED_DIR = "shared"
+    private const val MASTODON = "org.joinmastodon.android"
     private const val SHARED_MAX_AGE_MS = 60 * 60 * 1000L
 
     fun copyText(context: Context, text: String, label: String = context.getString(R.string.clip_text), sensitive: Boolean = false) {
@@ -49,20 +53,49 @@ object SystemActions {
         launch(context, Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
 
     fun openUri(context: Context, uri: String): Boolean =
-        launch(context, Intent(Intent.ACTION_VIEW, Uri.parse(uri)))
+        launch(context, Intent(Intent.ACTION_VIEW, uri.toUri()))
+
+    class AppTarget(val label: String, val intent: Intent)
+
+    /** Installed apps from [clients] that open [url]; Mastodon if there are none or if [preferMastodon] is set. */
+    fun fediverseApps(context: Context, url: String, clients: List<FediverseClient>, preferMastodon: Boolean): List<AppTarget> {
+        val view = Intent(Intent.ACTION_VIEW, url.toUri())
+        // Mastodon declares links to its own instances only, but looks up any profile link it is handed.
+        val mastodon = Intent(view).setClassName(MASTODON, "$MASTODON.MainActivity")
+        val matching = clients.filter { it.packageName != MASTODON }.mapNotNull { target(context, Intent(view).setPackage(it.packageName)) }
+        return when {
+            preferMastodon -> listOfNotNull(target(context, mastodon)) + matching
+            else -> matching.ifEmpty { listOfNotNull(target(context, mastodon)) }
+        }
+    }
+
+    /** Installed apps from [clients] that cannot open [url], such as Tusky, but start a post with [handle]. */
+    fun mentionApps(context: Context, handle: String, url: String, clients: List<FediverseClient>): List<AppTarget> {
+        val view = Intent(Intent.ACTION_VIEW, url.toUri())
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "$handle ")
+        return clients
+            .filter { it.packageName != MASTODON && target(context, Intent(view).setPackage(it.packageName)) == null }
+            .mapNotNull { target(context, Intent(send).setPackage(it.packageName)) }
+    }
+
+    private fun target(context: Context, intent: Intent): AppTarget? {
+        val pm = context.packageManager
+        val activity = pm.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo ?: return null
+        return AppTarget(activity.applicationInfo.loadLabel(pm).toString(), intent)
+    }
 
     fun email(context: Context, to: String, subject: String? = null, body: String? = null): Boolean =
         launch(
             context,
-            Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + Uri.encode(to, "@.+-_")))
+            Intent(Intent.ACTION_SENDTO, "mailto:${Uri.encode(to, "@.+-_")}".toUri())
                 .apply { subject?.let { putExtra(Intent.EXTRA_SUBJECT, it) }; body?.let { putExtra(Intent.EXTRA_TEXT, it) } },
         )
 
     fun dial(context: Context, number: String): Boolean =
-        launch(context, Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number.filter { it.isDigit() || it == '+' || it == '*' || it == '#' }))))
+        launch(context, Intent(Intent.ACTION_DIAL, "tel:${Uri.encode(number.filter { it.isDigit() || it in "+*#" })}".toUri()))
 
     fun sms(context: Context, number: String, body: String?): Boolean =
-        launch(context, Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(number))).apply { body?.let { putExtra("sms_body", it) } })
+        launch(context, Intent(Intent.ACTION_SENDTO, "smsto:${Uri.encode(number)}".toUri()).apply { body?.let { putExtra("sms_body", it) } })
 
     fun addContact(context: Context, vcard: String): Boolean {
         val uri = writeShared(context, "contact.vcf") { it.writeText(vcard) } ?: return false

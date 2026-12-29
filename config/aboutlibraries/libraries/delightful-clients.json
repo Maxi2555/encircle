@@ -1,0 +1,11 @@
+{
+  "uniqueId": "data:delightful-fediverse-clients",
+  "developers": [],
+  "artifactVersion": "",
+  "name": "delightful fediverse clients",
+  "description": "Android apps for the Fediverse and the software they support",
+  "website": "https://codeberg.org/fediverse/delightful-fediverse-clients",
+  "licenses": [
+    "CC0-1.0"
+  ]
+}

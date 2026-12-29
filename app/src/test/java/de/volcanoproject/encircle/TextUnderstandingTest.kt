@@ -38,6 +38,27 @@ class TextUnderstandingTest {
     }
 
     @Test
+    fun fediverseHandlesAreNotEmails() {
+        assertEquals(listOf(EntityKind.Fediverse to "@max.muster@mastodon.social"), found("Folge @max.muster@mastodon.social."))
+        assertEquals(listOf(EntityKind.Fediverse to "!android@lemmy.world"), found("(!android@lemmy.world)"))
+        assertEquals(
+            listOf(EntityKind.Fediverse to "@max@example.social", EntityKind.Email to "max@example.org"),
+            found("@max@example.social, max@example.org"),
+        )
+        assertEquals(
+            listOf(EntityKind.Link to "https://example.social/@max@example.org"),
+            found("https://example.social/@max@example.org"),
+        )
+    }
+
+    @Test
+    fun wordBeforeAFediverseHandleStaysSeparate() {
+        assertTrue(!LayoutBuilder.belongTogether("von", "@max@example.social"))
+        assertTrue(LayoutBuilder.belongTogether("hallo", "@example.org"))
+        assertTrue(LayoutBuilder.belongTogether("@max", "@example.social"))
+    }
+
+    @Test
     fun phonesButNotDatesOrAmounts() {
         assertEquals(listOf(EntityKind.Phone to "+4971112345678"), found("Tel. +49 711 1234 5678"))
         assertEquals(listOf(EntityKind.Phone to "0711123456"), found("Ruf an: 0711/123456!"))
@@ -85,6 +106,8 @@ class TextUnderstandingTest {
         assertTrue(!LayoutBuilder.belongTogether("Ende.", "Neuer"))
         assertTrue(!LayoutBuilder.belongTogether("Ende.", "und"))
         assertTrue(LayoutBuilder.belongTogether("example.", "org/pfad"))
+        assertTrue(LayoutBuilder.belongTogether("!fediverse@lemmy", ".ml"))
+        assertTrue(!LayoutBuilder.belongTogether("Datei", ".gitignore"))
     }
 
     @Test

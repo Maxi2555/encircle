@@ -19,13 +19,15 @@ Before opening an issue, search the existing ones. Please report security proble
 
 ## Development setup
 
-You need JDK 17 or newer (21 recommended) and the Android SDK. Android Studio works, but any editor plus the command line is fine.
+You need JDK 17 or newer (21 recommended), the Android SDK and Python 3. Android Studio works, but any editor plus the command line is fine.
 
 ```sh
-git clone https://github.com/Maxi2555/encircle.git
+git clone --recurse-submodules --shallow-submodules https://github.com/Maxi2555/encircle.git
 cd encircle
 ./gradlew assembleRelease testDebugUnitTest lintDebug
 ```
+
+In an existing clone, run `git submodule update --init` once to get the Fediverse lists.
 
 To try your build, install it and choose Encircle as the digital assistant (see the README). Over adb:
 

@@ -18,6 +18,8 @@
     <string name="home_try_text">Encircle reads your screen entirely offline, on your device. Only a web search or a link you tap goes online, in your browser. Try it on this paragraph: tap a word, swipe across it or circle it. Links like https://example.org and addresses like hello@example.org are recognized.</string>
     <string name="home_diagnostics_title">Last invocation</string>
     <string name="home_licenses">Encircle is free software under the Apache License 2.0, source code: github.com/Maxi2555/encircle. Barcodes: zxing-cpp (Apache-2.0). Text recognition: Google ML Kit (proprietary, offline on the device). Icons: Material Design Icons (Apache-2.0).</string>
+    <string name="licenses_title">Open source licenses</string>
+    <string name="licenses_close">Close</string>
     <string name="setup_title">Setup</string>
     <string name="setup_ready">Ready</string>
     <string name="setup_ready_summary">Encircle starts with your shortcut.</string>
@@ -101,6 +103,7 @@
     <string name="bar_clear_selection">Clear selection</string>
     <string name="entity_link">Link</string>
     <string name="entity_email">Email address</string>
+    <string name="entity_fediverse">Fediverse address</string>
     <string name="entity_phone">Phone number</string>
     <plurals name="count_links">
         <item quantity="one">1 link</item>
@@ -109,6 +112,10 @@
     <plurals name="count_addresses">
         <item quantity="one">1 address</item>
         <item quantity="other">%d addresses</item>
+    </plurals>
+    <plurals name="count_fediverse">
+        <item quantity="one">1 Fediverse address</item>
+        <item quantity="other">%d Fediverse addresses</item>
     </plurals>
     <plurals name="count_numbers">
         <item quantity="one">1 number</item>
@@ -145,6 +152,9 @@
     <string name="action_share">Share</string>
     <string name="action_select_all">Select all</string>
     <string name="action_open_link">Open link</string>
+    <string name="action_open_in">Open in %s</string>
+    <string name="action_mention_in">Mention in %s</string>
+    <string name="action_add_instance">Add instance on GitHub</string>
     <string name="action_copy_link">Copy link</string>
     <string name="action_write_email">Write email</string>
     <string name="action_copy_address">Copy address</string>

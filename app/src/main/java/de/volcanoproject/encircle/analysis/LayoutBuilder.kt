@@ -164,8 +164,12 @@ object LayoutBuilder {
         if (prev.isEmpty() || next.isEmpty()) return false
         val last = prev.last()
         val first = next.first()
-        if (last == '@' || last == '/' || first == '@' || first == '/') return true
+        if (last == '@' || last == '/' || first == '/') return true
+        // "@name@example.social" is complete; the word before it is not part of it.
+        if (first == '@') return !HANDLE_START.containsMatchIn(next)
         if (prev.endsWith("://") || prev.endsWith("www.", ignoreCase = true)) return true
+        // "name@example" + ".org", split in monospaced fonts.
+        if (first == '.' && next.getOrNull(1)?.isLowerCase() == true && OPEN_ADDRESS.matches(prev)) return true
         if (last != '.' || !(first.isLowerCase() || first.isDigit())) return false
         val linkish = prev.contains("://") || prev.contains('@') || prev.startsWith("www.", ignoreCase = true)
         if (linkish) return true
@@ -174,6 +178,8 @@ object LayoutBuilder {
         return DOMAIN_START.matches(prev) && tld.lowercase() in EntityFinder.TLDS && tld.all { it.isLowerCase() }
     }
 
+    private val OPEN_ADDRESS = Regex("""^[@!]?[\w.+-]+@[\w.-]*\w$""")
+    private val HANDLE_START = Regex("""^@[\w.-]+@""")
     private val DOMAIN_START = Regex("""^[a-z0-9][a-z0-9-]*(\.[a-z0-9-]+)*\.$""")
 
     internal fun union(boxes: List<Rect>): Rect {

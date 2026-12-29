@@ -1,0 +1,21 @@
+name: Fediverse instance
+description: Tell Encircle which software an instance runs, so its links open in the right app.
+title: "Fediverse instance: "
+labels: ["recognition", "needs triage"]
+body:
+  - type: input
+    id: instance
+    attributes:
+      label: Instance
+      description: Only the domain, without a user name.
+      placeholder: example.social
+    validations:
+      required: true
+  - type: input
+    id: software
+    attributes:
+      label: Software
+      description: Usually named at the bottom of the instance's start page or on its "About" page.
+      placeholder: Mastodon, Lemmy, Pixelfed, PeerTube, Misskey, …
+    validations:
+      required: true

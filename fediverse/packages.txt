@@ -1,0 +1,43 @@
+# Android packages of the apps in the client list, one "name: package…" per line. Empty if none was found.
+AndStatus: org.andstatus.app
+Aria: com.poppingmoon.aria
+Blorp: xyz.blorpblorp.app
+Fedilab: fr.gouv.etalab.mastodon
+FediPhoto-Lineage: com.fediphoto.lineage
+FediPlan: app.fedilab.fediplan
+FediSuite: org.fedisuite.mobile
+Flare: dev.dimension.flare
+Fread: com.zhangke.fread
+Friendiqa:
+Holos: social.holos.app
+Interstellar: one.jwr.interstellar
+Jerboa: com.jerboa
+Klonkt for Android: com.klonkt.app
+Mastodon Android: org.joinmastodon.android
+Milktea: jp.panta.misskeyandroidclient
+Miria: info.shiosyakeyakini.miria
+MissRirica: space.riinswork.missririca
+Moshidon: org.joinmastodon.android.moshinda
+NeoComment:
+NeoDB You: day.vitayuzu.neodb
+P2Play:
+Pachli: app.pachli
+Phandroid:
+PixelDroid: org.pixeldroid.app
+Pixelfed: com.pixelfed
+Pixelix: com.daniebeler.pfpixelix
+PSkey: dev.fuwa.pskey
+Raccoon for Friendica: com.livefast.eattrash.raccoonforfriendica
+Raccoon for Lemmy: com.livefast.eattrash.raccoonforlemmy.android
+Relatica:
+Rocinante:
+Sheet:
+Shoot Client:
+Smither: org.nuclearfog.smither
+Snowdrop: site.remlit.snowdrop
+Subway Tooter:
+Summit: com.idunnololz.summit.fdroid
+Thunder: com.hjiangsu.thunder
+Tusky: com.keylesspalace.tusky
+Voyager: app.vger.voyager
+Warfn-rn: dev.djara.wafrn_rn

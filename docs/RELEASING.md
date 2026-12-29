@@ -40,9 +40,10 @@ bash scripts/release-notes.sh v0.1.1   # notes since v0.1.1
 ## Cutting a stable release
 
 1. Check that the latest pre-release works well. Testers install it from the releases page.
-2. Open *Actions › Prepare stable release › Run workflow*. It opens the pull request `chore(release): vX.Y.Z` from `beta` into `stable` with the release notes. If one is already open, it updates it.
-3. Review the notes and merge with **Create a merge commit** (not squash), so `beta` and `stable` keep a shared history.
-4. The *Stable release* workflow publishes the release. Upload the `.aab` from the release to Google Play.
+2. Merge the open Dependabot pull request for the Fediverse lists, if there is one. If its build warns about an app missing from `packages.txt`, run `python3 scripts/fediverse.py --find-packages` and commit the result. Instances reported through the issue form go into `fediverse/extra-instances.txt`.
+3. Open *Actions › Prepare stable release › Run workflow*. It opens the pull request `chore(release): vX.Y.Z` from `beta` into `stable` with the release notes. If one is already open, it updates it.
+4. Review the notes and merge with **Create a merge commit** (not squash), so `beta` and `stable` keep a shared history.
+5. The *Stable release* workflow publishes the release. Upload the `.aab` from the release to Google Play.
 
 Hotfixes take the same path: a `fix` pull request into `beta`, then the release pull request.
 

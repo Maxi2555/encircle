@@ -1,0 +1,11 @@
+{
+  "uniqueId": "data:material-design-icons",
+  "developers": [],
+  "artifactVersion": "",
+  "name": "Material Design icons",
+  "description": "Icons",
+  "website": "https://github.com/google/material-design-icons",
+  "licenses": [
+    "Apache-2.0"
+  ]
+}

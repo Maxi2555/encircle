@@ -1,0 +1,10 @@
+[submodule "fediverse-instances"]
+	path = fediverse/instances
+	url = https://github.com/thanksstevenkim/the-hitchhikers-guide-to-the-fediverse.git
+	branch = main
+	shallow = true
+[submodule "fediverse-clients"]
+	path = fediverse/clients
+	url = https://codeberg.org/fediverse/delightful-fediverse-clients.git
+	branch = main
+	shallow = true
