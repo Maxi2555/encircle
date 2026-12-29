@@ -332,7 +332,7 @@ private fun ScreenLayer(
             }
         }
         if (selection != Selection.None) {
-            selectIn.snapTo(0f)
+            if ((selection as? Selection.Words)?.adjusted != true) selectIn.snapTo(0f)
             selectIn.animateTo(1f, tween(150))
         }
     }
@@ -603,7 +603,7 @@ private fun codeLayer(code: DetectedCode, u: Float, pad: Float, radius: Float): 
     roundedPolygon(expandPolygon(code.corners, pad * u), radius * u)
 
 private fun selectionPath(c: OverlayController): Path? {
-    val sel = c.selection as? Selection.Words ?: return null
+    val sel = (c.selection as? Selection.Words)?.text ?: return null
     val words = c.layout.words
     val path = Path()
     var i = 0
@@ -621,7 +621,15 @@ private fun selectionPath(c: OverlayController): Path? {
         val h = b - t
         val padX = h * 0.12f
         val padY = h * 0.14f
-        path.addRoundRect(RoundRect(Rect(l - padX, t - padY, r + padX, b + padY), CornerRadius(h * 0.28f)))
+        val round = CornerRadius(h * 0.28f)
+        // Where a word is cut, the bar ends straight between the two characters.
+        val cutLeft = i == 0 && sel.cutStart > 0
+        val cutRight = j == ids.lastIndex && sel.cutEnd > 0
+        val left = if (cutLeft) c.layout.startX(sel) else l - padX
+        val right = if (cutRight) c.layout.endX(sel) else r + padX
+        val leftRound = if (cutLeft) CornerRadius.Zero else round
+        val rightRound = if (cutRight) CornerRadius.Zero else round
+        path.addRoundRect(RoundRect(Rect(left, t - padY, right, b + padY), leftRound, rightRound, rightRound, leftRound))
         i = j + 1
     }
     return path
@@ -690,7 +698,7 @@ private fun Modifier.overlayGestures(c: OverlayController) = pointerInput(c) {
                 if (!drain(down.id) {}) zoom(c)
             }
             handle != null -> {
-                c.onHandleDragStart(handle)
+                c.onHandleDragStart(handle, down.position)
                 if (drain(down.id) { c.onHandleDrag(it) }) {
                     c.onHandleDragEnd()
                 } else {
@@ -1090,8 +1098,8 @@ private fun barTexts(c: OverlayController, res: Resources): Pair<String, String>
                 else -> str(R.string.bar_no_text) to str(R.string.bar_no_text_hint)
             }
             is Selection.Words -> c.selectedEntity()?.let { e -> str(entityTitle(e.kind)) to entityDisplay(e) } ?: run {
-                val n = s.ids.size
-                res.getQuantityString(R.plurals.bar_words, n, n) to c.layout.textOf(s.ids).replace('\n', ' ')
+                val n = s.text.ids.size
+                res.getQuantityString(R.plurals.bar_words, n, n) to c.layout.textOf(s.text).replace('\n', ' ')
             }
             is Selection.Code -> "${s.code.formatName} · ${str(typeName(s.code.content))}" to describe(s.code, res)
         }

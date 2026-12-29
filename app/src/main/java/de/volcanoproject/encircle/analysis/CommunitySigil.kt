@@ -3,8 +3,6 @@
 
 package de.volcanoproject.encircle.analysis
 
-import kotlin.math.abs
-
 /**
  * Restores the "!" of a Fediverse community. The OCR engine mostly reads "!android@lemmy.world" as
  * "landroid@…" and "!linux@lemmy.world" as "linux@…", which look like e-mail addresses. The pixels
@@ -54,13 +52,7 @@ object CommunitySigil {
     }
 
     private fun shapes(luminance: IntArray, width: Int, height: Int): List<Shape> {
-        val histogram = IntArray(32)
-        for (v in luminance) histogram[v shr 3]++
-        val background = histogram.indices.maxBy { histogram[it] } * 8 + 4
-        val contrast = luminance.maxOf { abs(it - background) }
-        if (contrast < 32) return emptyList()
-        val ink = BooleanArray(luminance.size) { abs(luminance[it] - background) * 2 > contrast }
-
+        val ink = Ink.mask(luminance) ?: return emptyList()
         val out = ArrayList<Shape>()
         val open = ArrayDeque<Int>()
         for (start in ink.indices) {

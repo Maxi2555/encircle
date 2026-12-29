@@ -8,8 +8,13 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
-/** One recognized text fragment, as the OCR engine reports it; [confidence] is 0..1. */
-class RawElement(val text: String, val box: Rect, val confidence: Float = 1f)
+/** One recognized text fragment, as the OCR engine reports it; [confidence] is 0..1, [edges] are its [CharacterEdges]. */
+class RawElement(
+    val text: String,
+    val box: Rect,
+    val confidence: Float = 1f,
+    val edges: FloatArray = CharacterEdges.even(text, box),
+)
 
 /** One line as the OCR engine reports it; [sourceBlock] is the engine's own paragraph guess. */
 class RawLine(val elements: List<RawElement>, val sourceBlock: Int)
@@ -50,8 +55,8 @@ object LayoutBuilder {
             val firstLine = outLines.size
             for (line in para) {
                 val lineFirst = words.size
-                for ((text, box) in glue(line)) {
-                    words += Word(words.size, text, box, outLines.size, blocks.size)
+                for (e in glue(line)) {
+                    words += Word(words.size, e.text, e.box, outLines.size, blocks.size, e.edges)
                 }
                 outLines += TextLine(outLines.size, blocks.size, lineFirst, words.size - 1, union(words.subList(lineFirst, words.size).map { it.box }))
             }
@@ -131,24 +136,21 @@ object LayoutBuilder {
     }
 
     /** Fragments that belong to one string are one word, e.g. a link split after a dot or slash. */
-    private fun glue(line: Line): List<Pair<String, Rect>> {
-        val h = line.height
-        val out = ArrayList<Pair<String, Rect>>()
-        var text = StringBuilder()
-        var box: Rect? = null
+    private fun glue(line: Line): List<RawElement> {
+        val out = ArrayList<RawElement>()
         for (e in line.elements) {
-            val b = box
-            val gap = if (b == null) 0f else e.box.left - b.right
-            if (b != null && gap < MAX_GLUE_GAP * h && belongTogether(text.toString(), e.text)) {
-                text.append(e.text)
-                box = union(listOf(b, e.box))
+            val last = out.lastOrNull()
+            if (last != null && e.box.left - last.box.right < MAX_GLUE_GAP * line.height && belongTogether(last.text, e.text)) {
+                out[out.lastIndex] = RawElement(
+                    last.text + e.text,
+                    union(listOf(last.box, e.box)),
+                    min(last.confidence, e.confidence),
+                    CharacterEdges.join(last.edges, e.edges),
+                )
             } else {
-                if (b != null) out += text.toString() to b
-                text = StringBuilder(e.text)
-                box = e.box
+                out += e
             }
         }
-        box?.let { out += text.toString() to it }
         return out
     }
 

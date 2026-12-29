@@ -81,9 +81,28 @@ object ScanMerge {
     fun freshWords(old: TextLayout, new: TextLayout): Set<Int> =
         new.words.filter { n -> old.words.none { it.text == n.text && it.box.covers(n.box) } }.mapTo(HashSet()) { it.index }
 
-    /** The selection [ids] of [old] in [new]; [fresh] words inside an unbroken range join it. */
-    fun carryOver(ids: IntArray, old: TextLayout, new: TextLayout, fresh: Set<Int>): IntArray {
-        if (ids.size == old.words.size) return new.allIndices
+    /** The [selection] of [old] in [new], or null if nothing is left of it; [fresh] words inside an unbroken range join it. */
+    fun carryOver(selection: TextSelection, old: TextLayout, new: TextLayout, fresh: Set<Int>): TextSelection? {
+        if (selection.matches(old.words.indices)) return new.all
+        val ids = carryOver(selection.ids, old, new, fresh)
+        if (ids.isEmpty()) return null
+        val whole = TextSelection(ids)
+        if (selection.isWhole) return whole
+        val start = carryOver(old.startOf(selection), old, new).takeIf { selection.cutStart > 0 } ?: new.startOf(whole)
+        val end = carryOver(old.endOf(selection), old, new).takeIf { selection.cutEnd > 0 } ?: new.endOf(whole)
+        // Both ends of a very short selection can land on the same place in a word that was read differently.
+        return (new.between(start, end) ?: new.characterAt(start)).filter { it in whole } ?: whole
+    }
+
+    private fun carryOver(position: TextPosition, old: TextLayout, new: TextLayout): TextPosition? {
+        val word = old.words[position.word]
+        val x = word.edges[position.char]
+        val covering = new.words.filter { word.box.covers(it.box) }
+        covering.firstOrNull { it.text == word.text }?.let { return TextPosition(it.index, position.char) }
+        return covering.minByOrNull { max(it.box.left - x, x - it.box.right) }?.let { TextPosition(it.index, it.charAt(x)) }
+    }
+
+    private fun carryOver(ids: IntArray, old: TextLayout, new: TextLayout, fresh: Set<Int>): IntArray {
         val boxes = ids.map { old.words[it].box }
         val kept = new.words.filter { n -> boxes.any { it.covers(n.box) } }.map { it.index }
         if (kept.isEmpty()) return IntArray(0)

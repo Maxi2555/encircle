@@ -7,7 +7,7 @@
     <string name="home_usage_2">Lange drücken markiert den ganzen Absatz.</string>
     <string name="home_usage_3">Über Text wischen markiert wie ein Textmarker, quer über einen Absatz den ganzen Absatz.</string>
     <string name="home_usage_4">Einkreisen markiert alles im Kreis. Ohne Text wird der Bereich als Bild ausgewählt.</string>
-    <string name="home_usage_5">Die Griffe an der Auswahl verschieben Anfang und Ende.</string>
+    <string name="home_usage_5">Die Griffe an der Auswahl verschieben Anfang und Ende Zeichen für Zeichen.</string>
     <string name="home_usage_6">Erkannte QR- und Barcodes leuchten auf. Antippen zeigt Inhalt und Aktionen.</string>
     <string name="home_usage_7">Mit zwei Fingern lässt sich der Bildschirm zoomen und verschieben. Vergrößert werden kleine Texte und Codes erneut gelesen, verkleinert sind die Ränder besser erreichbar.</string>
     <string name="home_usage_8">Die Leiste unten lässt sich nach oben schieben, um verdeckte Inhalte zu sehen. Ganz nach oben hinausschieben oder Zurück schließt Encircle.</string>

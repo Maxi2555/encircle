@@ -41,6 +41,7 @@ import de.volcanoproject.encircle.analysis.ScanSource
 import de.volcanoproject.encircle.analysis.ScreenAnalyzer
 import de.volcanoproject.encircle.analysis.TextEntity
 import de.volcanoproject.encircle.analysis.TextLayout
+import de.volcanoproject.encircle.analysis.TextSelection
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -63,12 +64,8 @@ import kotlin.math.roundToInt
 sealed interface Selection {
     data object None : Selection
 
-    class Words(val ids: IntArray) : Selection {
-        val first get() = ids.first()
-        val last get() = ids.last()
-        val isRange get() = last - first + 1 == ids.size
-        operator fun contains(i: Int) = ids.binarySearch(i) >= 0
-    }
+    /** [adjusted] by a handle: the words were already selected before, so they do not fade in again. */
+    class Words(val text: TextSelection, val adjusted: Boolean = false) : Selection
 
     class Code(val code: DetectedCode, val touch: Offset? = null) : Selection
 }
@@ -356,8 +353,7 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
         if (fresh.isEmpty() && freshCodes.isEmpty()) return
         if (fresh.isNotEmpty()) {
             (selection as? Selection.Words)?.let { s ->
-                val ids = ScanMerge.carryOver(s.ids, layout, text.layout, fresh)
-                selection = if (ids.isEmpty()) Selection.None else Selection.Words(ids)
+                selection = ScanMerge.carryOver(s.text, layout, text.layout, fresh)?.let(Selection::Words) ?: Selection.None
             }
             show(text)
         }
@@ -386,7 +382,7 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
     fun cancelDrag() {
         if (!dragging) return
         strokeActive = false
-        fixedEnd = -1
+        handleDrag = null
         selection = selectionBeforeDrag
         dragging = false
     }
@@ -399,11 +395,11 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
             dismissSelection()
             return
         }
-        val cur = selection
+        val cur = (selection as? Selection.Words)?.text
         // A link, address or number is one unit, like a single word.
         val unit = entityAt(w)?.let { it.first..it.last } ?: w..w
         // Tapping inside the current selection grows it: word, sentence, paragraph, then back to the word.
-        val next = if (cur is Selection.Words && w in cur && cur.isRange) {
+        val next = if (cur != null && w in cur && cur.isRange && cur.isWhole) {
             val now = cur.first..cur.last
             val sentence = layout.sentenceRange(unit.first).first..layout.sentenceRange(unit.last).last
             val block = layout.blockRange(w)
@@ -447,8 +443,7 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
         val anchor = strokeAnchor ?: return
         val end = layout.nearestWord(p, dp(40f)) ?: return
         val range = min(anchor, end)..max(anchor, end)
-        val cur = selection
-        if (cur !is Selection.Words || cur.first != range.first || cur.last != range.last || !cur.isRange) {
+        if ((selection as? Selection.Words)?.text?.matches(range) != true) {
             selectRange(range, HapticFeedbackConstants.TEXT_HANDLE_MOVE)
         }
     }
@@ -496,7 +491,7 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
         when {
             codesInside.size == 1 && words.size < 4 -> selectCode(codesInside.first())
             words.isNotEmpty() -> {
-                selection = Selection.Words(words.toIntArray())
+                selection = Selection.Words(TextSelection(words.toIntArray()))
                 haptics(gestureEnd())
             }
             codesInside.isNotEmpty() -> selectCode(codesInside.first())
@@ -529,12 +524,12 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
 
     /** Handle circle centres in view coordinates. */
     fun handleCenters(): Pair<Offset, Offset>? {
-        val sel = selection as? Selection.Words ?: return null
+        val sel = (selection as? Selection.Words)?.text ?: return null
         val a = layout.words.getOrNull(sel.first) ?: return null
         val b = layout.words.getOrNull(sel.last) ?: return null
         val r = 9f * density
-        val start = toView(Offset(a.box.left, a.box.bottom)) + Offset(-r, r)
-        val end = toView(Offset(b.box.right, b.box.bottom)) + Offset(r, r)
+        val start = toView(Offset(layout.startX(sel), a.box.bottom)) + Offset(-r, r)
+        val end = toView(Offset(layout.endX(sel), b.box.bottom)) + Offset(r, r)
         return start to end
     }
 
@@ -550,29 +545,35 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
         }
     }
 
-    private var fixedEnd = -1
+    /** [grab] leads from the finger to the edge being moved, so that the edge does not jump when it is picked up. */
+    private class HandleDrag(val handle: Handle, val from: TextSelection, val grab: Offset)
+    private var handleDrag: HandleDrag? = null
 
-    fun onHandleDragStart(handle: Handle) {
-        val sel = selection as? Selection.Words ?: return
+    fun onHandleDragStart(handle: Handle, view: Offset) {
+        val sel = (selection as? Selection.Words)?.text ?: return
         beginDrag()
-        fixedEnd = if (handle == Handle.Start) sel.last else sel.first
+        val edge = when (handle) {
+            Handle.Start -> Offset(layout.startX(sel), layout.words[sel.first].box.center.y)
+            Handle.End -> Offset(layout.endX(sel), layout.words[sel.last].box.center.y)
+        }
+        handleDrag = HandleDrag(handle, sel, toView(edge) - view)
         haptics(gestureStart())
     }
 
     fun onHandleDrag(view: Offset) {
-        if (fixedEnd < 0) return
-        // The handle sits below the text, so aim a little above the finger.
-        val p = toImage(view - Offset(0f, 22f * density))
-        val w = layout.nearestWord(p, dp(80f)) ?: return
-        val range = min(w, fixedEnd)..max(w, fixedEnd)
-        val cur = selection as? Selection.Words
-        if (cur == null || cur.first != range.first || cur.last != range.last || !cur.isRange) {
-            selectRange(range, HapticFeedbackConstants.TEXT_HANDLE_MOVE)
+        val drag = handleDrag ?: return
+        val p = layout.nearestPosition(toImage(view + drag.grab), dp(80f)) ?: return
+        val next = when (drag.handle) {
+            Handle.Start -> layout.moveStart(drag.from, p)
+            Handle.End -> layout.moveEnd(drag.from, p)
         }
+        if ((selection as? Selection.Words)?.text?.sameAs(next) == true) return
+        selection = Selection.Words(next, adjusted = true)
+        tick(HapticFeedbackConstants.TEXT_HANDLE_MOVE)
     }
 
     fun onHandleDragEnd() {
-        fixedEnd = -1
+        handleDrag = null
         dragging = false
     }
 
@@ -582,8 +583,8 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
 
     /** The entity the current selection consists of exactly, if any. */
     fun selectedEntity(): TextEntity? {
-        val s = selection as? Selection.Words ?: return null
-        return entities.firstOrNull { it.first == s.first && it.last == s.last && s.isRange }
+        val s = (selection as? Selection.Words)?.text ?: return null
+        return entities.firstOrNull { s.matches(it.first..it.last) }
     }
 
     fun selectEntity(e: TextEntity) = selectRange(e.first..e.last, confirm())
@@ -636,7 +637,11 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
 
     private fun selectRange(r: IntRange, haptic: Int = HapticFeedbackConstants.CLOCK_TICK) {
         if (r.isEmpty()) return
-        selection = Selection.Words(IntArray(r.last - r.first + 1) { r.first + it })
+        selection = Selection.Words(TextSelection(r))
+        tick(haptic)
+    }
+
+    private fun tick(haptic: Int) {
         haptics(haptic)
         lastTickAt = SystemClock.uptimeMillis()
     }
@@ -655,7 +660,7 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
     }
 
     fun selectedText(): String? = when (val s = selection) {
-        is Selection.Words -> layout.textOf(s.ids)
+        is Selection.Words -> layout.textOf(s.text)
         is Selection.Code -> s.code.raw
         else -> null
     }
@@ -664,7 +669,7 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
 
     fun actions(): List<OverlayAction> = when (val s = selection) {
         Selection.None -> idleActions()
-        is Selection.Words -> textActions(layout.textOf(s.ids), allSelected = s.ids.size == layout.words.size)
+        is Selection.Words -> textActions(layout.textOf(s.text), allSelected = s.text.matches(layout.words.indices))
         is Selection.Code -> codeActions(s.code)
     }
 

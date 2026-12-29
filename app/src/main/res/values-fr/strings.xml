@@ -7,7 +7,7 @@
     <string name="home_usage_2">Appuyez longuement pour sélectionner tout le paragraphe.</string>
     <string name="home_usage_3">Glissez sur le texte pour le sélectionner comme avec un surligneur, ou en travers d’un paragraphe pour le prendre en entier.</string>
     <string name="home_usage_4">Entourez ce que vous voulez sélectionner. S’il n’y a pas de texte, la zone est sélectionnée sous forme d’image.</string>
-    <string name="home_usage_5">Les poignées déplacent le début et la fin de la sélection.</string>
+    <string name="home_usage_5">Les poignées déplacent le début et la fin de la sélection caractère par caractère.</string>
     <string name="home_usage_6">Les QR codes et codes-barres reconnus s’illuminent. Touchez-en un pour voir son contenu et les actions possibles.</string>
     <string name="home_usage_7">Zoomez et déplacez l’écran avec deux doigts. En zoomant, les petits textes et codes sont relus. En dézoomant, les bords sont plus faciles à atteindre.</string>
     <string name="home_usage_8">Poussez la barre du bas vers le haut pour voir ce qu’elle cache. Pour fermer Encircle, faites-la sortir par le haut de l’écran ou revenez en arrière.</string>

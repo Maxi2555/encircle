@@ -57,11 +57,11 @@ Searches each paragraph's text for links (with scheme, `www.` or a bare domain w
 
 ### `analysis/TextLayout`
 
-The selection model: words in reading order with line and paragraph indices, plus helpers for word hit-testing, sentence detection (abbreviation-aware) and turning a selection back into clean text (reflowing lines, removing end-of-line hyphenation, keeping list breaks).
+The selection model: words in reading order with line and paragraph indices, plus helpers for word hit-testing, sentence detection (abbreviation-aware) and turning a selection back into clean text (reflowing lines, removing end-of-line hyphenation, keeping list breaks). A `TextSelection` holds word indices plus the number of characters cut off its first and last word. Only the handles cut words; every other gesture selects whole ones. Words a lasso left out stay out when a handle moves. `CharacterEdges` supplies the positions between characters from the boxes ML Kit reports for them, which are off throughout a word when the font draws "fi" as one glyph. For such words, and for corrected ones, `Ink` finds the gaps between the characters in the pixels. If that fails too, a corrected word is divided evenly.
 
 ### `analysis/ScanMerge`
 
-After a pinch, the visible area is cropped, enlarged to at most the size of the screenshot and read again by both engines, unless it was already read at about that zoom. `ScanMerge` works the result into the raw lines of the earlier scans, and `LayoutBuilder` and `EntityFinder` run again on the whole. Where two scans read the same spot, the new reading replaces the known one only if it is clearly more confident and leaves no part of the word out; one that completes a half-read word may be a little less certain. Words that the crop may have cut off are ignored. Codes keep their ids, and the selection is carried over by position because word indices change.
+After a pinch, the visible area is cropped, enlarged to at most the size of the screenshot and read again by both engines, unless it was already read at about that zoom. `ScanMerge` works the result into the raw lines of the earlier scans, and `LayoutBuilder` and `EntityFinder` run again on the whole. Where two scans read the same spot, the new reading replaces the known one only if it is clearly more confident and leaves no part of the word out; one that completes a half-read word may be a little less certain. Words that the crop may have cut off are ignored. Codes keep their ids, and the selection, including cut words, is carried over by position because word indices change.
 
 ## UI
 

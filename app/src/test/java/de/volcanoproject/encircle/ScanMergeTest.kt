@@ -12,6 +12,7 @@ import de.volcanoproject.encircle.analysis.RawElement
 import de.volcanoproject.encircle.analysis.RawLine
 import de.volcanoproject.encircle.analysis.ScanMerge
 import de.volcanoproject.encircle.analysis.TextLayout
+import de.volcanoproject.encircle.analysis.TextSelection
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -112,8 +113,8 @@ class ScanMergeTest {
         val old = LayoutBuilder.build(known)
         val new = merged(known, found)
         val fresh = ScanMerge.freshWords(old, new)
-        assertArrayEquals(intArrayOf(1, 2, 3), ScanMerge.carryOver(intArrayOf(0, 1), old, new, fresh))
-        assertArrayEquals(intArrayOf(3), ScanMerge.carryOver(intArrayOf(1), old, new, fresh))
+        assertArrayEquals(intArrayOf(1, 2, 3), ScanMerge.carryOver(TextSelection(intArrayOf(0, 1)), old, new, fresh)?.ids)
+        assertArrayEquals(intArrayOf(3), ScanMerge.carryOver(TextSelection(intArrayOf(1)), old, new, fresh)?.ids)
     }
 
     @Test
@@ -151,10 +152,64 @@ class ScanMergeTest {
         val found = listOf(line(el("support@", 301f, 451f, 430f, 0.7f), el("example.org", 431f, 450f, 581f, 0.7f)))
         val old = LayoutBuilder.build(known)
         val new = merged(known, found)
-        assertEquals("Please write to support@example.org today or call us.", new.textOf(new.allIndices))
+        assertEquals("Please write to support@example.org today or call us.", new.textOf(new.all))
         assertEquals(1, new.blocks.size)
-        val all = ScanMerge.carryOver(old.allIndices, old, new, ScanMerge.freshWords(old, new))
+        val all = ScanMerge.carryOver(old.all, old, new, ScanMerge.freshWords(old, new))!!
         assertEquals("Please write to support@example.org today or call us.", new.textOf(all))
+    }
+
+    @Test
+    fun carryOver_keepsCutWords() {
+        val known = listOf(line(el("eins", 300f, 400f, 380f), el("drei", 520f, 400f, 600f)))
+        val found = listOf(line(el("eins", 300f, 400f, 380f), el("zwei", 410f, 400f, 490f), el("drei", 520f, 400f, 600f)))
+        val old = LayoutBuilder.build(known)
+        val new = merged(known, found)
+        val carried = ScanMerge.carryOver(TextSelection(intArrayOf(0, 1), 1, 2), old, new, ScanMerge.freshWords(old, new))!!
+        assertEquals("ins zwei dr", new.textOf(carried))
+    }
+
+    @Test
+    fun carryOver_keepsGapsAndCuts() {
+        val known = listOf(line(el("eins", 300f, 400f, 380f), el("zwei", 410f, 400f, 490f), el("drei", 520f, 400f, 600f)))
+        val found = listOf(line(el("davor", 300f, 300f, 400f)))
+        val old = LayoutBuilder.build(known)
+        val new = merged(known, found)
+        val carried = ScanMerge.carryOver(TextSelection(intArrayOf(0, 2), 1, 2), old, new, ScanMerge.freshWords(old, new))!!
+        assertEquals("ins dr", new.textOf(carried))
+    }
+
+    @Test
+    fun carryOver_doesNotGrowWhenTheOnlyWordIsCut() {
+        val known = listOf(line(el("mitte", 300f, 600f, 400f)))
+        val found = listOf(line(el("davor", 300f, 300f, 400f)), line(el("danach", 300f, 900f, 400f)))
+        val old = LayoutBuilder.build(known)
+        val new = merged(known, found)
+        val fresh = ScanMerge.freshWords(old, new)
+        assertEquals("mit", new.textOf(ScanMerge.carryOver(TextSelection(intArrayOf(0), cutEnd = 2), old, new, fresh)!!))
+        assertEquals("tte", new.textOf(ScanMerge.carryOver(TextSelection(intArrayOf(0), cutStart = 2), old, new, fresh)!!))
+    }
+
+    @Test
+    fun carryOver_keepsASingleCharacterOfAWordThatWasReadDifferently() {
+        val known = listOf(line(el("rnrnrn", 300f, 400f, 420f, 0.5f)))
+        val old = LayoutBuilder.build(known)
+        val new = merged(known, listOf(line(el("mmm", 300f, 400f, 420f, 0.9f))))
+        val fresh = ScanMerge.freshWords(old, new)
+        for (i in 0..5) {
+            val carried = ScanMerge.carryOver(TextSelection(intArrayOf(0), i, 5 - i), old, new, fresh)!!
+            assertEquals("character $i", "m", new.textOf(carried))
+        }
+    }
+
+    @Test
+    fun carryOver_findsTheCutInAWordThatWasReadDifferently() {
+        val known = listOf(line(el("hidebetween", 300f, 400f, 520f, 0.5f)))
+        val found = listOf(line(el("hide", 300f, 400f, 375f, 0.9f), el("between", 385f, 400f, 520f, 0.9f)))
+        val old = LayoutBuilder.build(known)
+        val new = merged(known, found)
+        val fresh = ScanMerge.freshWords(old, new)
+        assertEquals("between", new.textOf(ScanMerge.carryOver(TextSelection(intArrayOf(0), cutStart = 4), old, new, fresh)!!))
+        assertEquals("hide", new.textOf(ScanMerge.carryOver(TextSelection(intArrayOf(0), cutEnd = 7), old, new, fresh)!!))
     }
 
     @Test
@@ -163,7 +218,7 @@ class ScanMergeTest {
         val found = listOf(line(el("davor", 300f, 300f, 400f)), line(el("danach", 300f, 900f, 400f)))
         val old = LayoutBuilder.build(known)
         val new = merged(known, found)
-        val all = ScanMerge.carryOver(old.allIndices, old, new, ScanMerge.freshWords(old, new))
+        val all = ScanMerge.carryOver(old.all, old, new, ScanMerge.freshWords(old, new))!!
         assertEquals("davor\n\nmitte\n\ndanach", new.textOf(all))
     }
 
@@ -193,8 +248,8 @@ class ScanMergeTest {
                     val texts = next.words.subList(l.first, l.last + 1).map { it.text }.filter { it in nowRight }
                     assertEquals("$where changed the order", texts.sortedBy { it.drop(1).toInt() }, texts)
                 }
-                val all = ScanMerge.carryOver(layout.allIndices, layout, next, ScanMerge.freshWords(layout, next))
-                assertEquals(where, next.words.size, all.size)
+                val all = ScanMerge.carryOver(layout.all, layout, next, ScanMerge.freshWords(layout, next))!!
+                assertEquals(where, next.words.size, all.ids.size)
                 layout = next
                 right = nowRight
             }

@@ -9,6 +9,7 @@ import de.volcanoproject.encircle.analysis.EntityKind
 import de.volcanoproject.encircle.analysis.LayoutBuilder
 import de.volcanoproject.encircle.analysis.RawElement
 import de.volcanoproject.encircle.analysis.RawLine
+import de.volcanoproject.encircle.analysis.TextSelection
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -122,7 +123,7 @@ class TextUnderstandingTest {
         )
         val layout = LayoutBuilder.build(lines)
         assertEquals(2, layout.blocks.size)
-        assertEquals("Erste Zeile zweite Zeile dritte.", layout.textOf(IntArray(layout.blocks[0].last + 1) { it }))
+        assertEquals("Erste Zeile zweite Zeile dritte.", layout.textOf(TextSelection(IntArray(layout.blocks[0].last + 1) { it })))
     }
 
     @Test
@@ -196,6 +197,6 @@ class TextUnderstandingTest {
         )
         val layout = LayoutBuilder.build(lines)
         assertEquals(2, layout.blocks.size)
-        assertEquals("Spalte eins", layout.textOf(IntArray(layout.blocks[0].last - layout.blocks[0].first + 1) { layout.blocks[0].first + it }))
+        assertEquals("Spalte eins", layout.textOf(TextSelection(IntArray(layout.blocks[0].last - layout.blocks[0].first + 1) { layout.blocks[0].first + it })))
     }
 }
