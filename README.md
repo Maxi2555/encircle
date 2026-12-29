@@ -2,8 +2,8 @@
 
 <img src="fastlane/metadata/android/en-US/images/featureGraphic.png" alt="Encircle: select, copy, share. Everything stays on your phone." width="100%">
 
-**Circle to Search, without the search.**
-Select text, links and codes anywhere on your Android screen, then copy, share or open them. Everything stays on your device.
+**Circle to Search, without Google.**
+Select text, links and codes anywhere on your Android screen, then copy, share, open or search for them. Your screen is read completely offline.
 
 [![CI](https://github.com/Maxi2555/encircle/actions/workflows/ci.yml/badge.svg?branch=beta)](https://github.com/Maxi2555/encircle/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
@@ -15,17 +15,18 @@ Select text, links and codes anywhere on your Android screen, then copy, share o
 
 ---
 
-Encircle registers as your phone's digital assistant. When you invoke it (long-press home, or the assistant gesture), it freezes the current screen and lets you pick what you need, the way Circle to Search does. It never sends anything anywhere: there is no search, no account and no network permission.
+Encircle registers as your phone's digital assistant. When you invoke it (long-press home, or the assistant gesture), it freezes the current screen and lets you pick what you need, the way Circle to Search does. Everything Encircle does to read your screen happens offline on your device, with no account and no internet permission. Only what you open from there goes online: a web search or a link opens in your browser when you tap it.
 
 ## Features
 
 - **Smart text selection.** Tap a word, tap again for the sentence, a third time for the paragraph. Long-press selects the paragraph. Swipe over text like a highlighter, swipe diagonally across a paragraph to take all of it, or draw a circle around anything. Handles adjust the selection.
 - **Zoom.** Pinch to enlarge small print; the visible part is then scanned again for text and codes that were too small before. Zoom out for a border that makes the screen edges easy to reach.
 - **Links, addresses, numbers.** Links, e-mail addresses, phone numbers and IBANs are found anywhere on screen and underlined, even when they wrap over two lines or are written as `name (at) example (dot) org`. One tap selects the whole thing and offers the right action.
+- **Web search.** Selected text can be searched in your default browser, with the search engine set there. If the browser does not accept searches from other apps, as with some versions of Chrome, DuckDuckGo opens instead. The search itself is of course not offline.
 - **Every common barcode.** QR, Micro QR, rMQR, Data Matrix, Aztec, PDF417, MaxiCode, EAN/UPC, Code 128/39/93, ITF, Codabar and GS1 DataBar are detected and outlined. Wi-Fi codes connect, contact cards save, events go to the calendar, links open.
 - **Clean copies.** Lines are reflowed into paragraphs, hyphenation at line ends is removed, and lists keep their line breaks.
 - **Material You.** Dynamic colours from your wallpaper, light and dark theme, and lively but quick animations.
-- **Private by design.** Recognition runs entirely on the device and the app has no internet permission. See [PRIVACY](docs/PRIVACY.md).
+- **Private by design.** Text and codes are recognized entirely on the device and the app has no internet permission. The only Google component is the ML Kit text recognition, which is built into the app and works offline, without Google Play services. See [PRIVACY](docs/PRIVACY.md).
 
 The user interface is currently in German. Translations are very welcome, see [CONTRIBUTING](CONTRIBUTING.md).
 

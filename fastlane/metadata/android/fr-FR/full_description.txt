@@ -1,4 +1,4 @@
-Encircle rend tout votre écran sélectionnable. Lancez-le et l’écran se fige : touchez, glissez ou entourez ce dont vous avez besoin, puis copiez, partagez ou ouvrez. Sans recherche, sans compte, sans Internet.
+Encircle rend tout votre écran sélectionnable. Lancez-le et l’écran se fige : touchez, glissez ou entourez ce dont vous avez besoin, puis copiez, partagez ou ouvrez. Ou lancez une recherche dans votre navigateur. Sans compte, sans autorisation Internet.
 
 SÉLECTION INTELLIGENTE
 • Touchez pour un mot, encore une fois pour la phrase, une troisième fois pour tout le paragraphe
@@ -17,9 +17,9 @@ BEAU ET RAPIDE
 Material You aux couleurs de votre fond d’écran, en clair et en sombre, avec des animations vivantes. L’écran figé apparaît instantanément ; le texte et les codes sont reconnus en parallèle.
 
 CONÇU POUR LA VIE PRIVÉE
-Tout fonctionne sur votre appareil. Encircle n’a pas l’autorisation d’accéder à Internet et ne peut rien envoyer. Pas de publicité, pas de suivi, pas de compte. Encircle est open source (Apache 2.0) : github.com/Maxi2555/encircle
+Votre écran est analysé entièrement sur votre appareil, hors ligne. Encircle n’a pas l’autorisation d’accéder à Internet. Seuls les recherches et les liens que vous touchez passent en ligne, dans votre navigateur. Pas de publicité, pas de suivi, pas de compte. Encircle est open source (Apache 2.0) : github.com/Maxi2555/encircle
 
 CONFIGURATION
 Android ne lance ce type d’appli qu’en tant qu’assistant numérique. Après l’installation, ouvrez Encircle et touchez « Choisir l’assistant ». Lancez ensuite Encircle par un appui long sur le bouton d’accueil ou avec le geste d’assistant de votre appareil. L’appli vous guide selon votre téléphone.
 
-Remarques : la reconnaissance de texte utilise Google ML Kit, hors ligne sur l’appareil. Les applis qui bloquent les captures d’écran (comme les applis bancaires) ne peuvent pas être lues.
+Remarques : la reconnaissance de texte utilise Google ML Kit, intégré à l’appli et fonctionnant hors ligne. Les applis qui bloquent les captures d’écran (comme les applis bancaires) ne peuvent pas être lues.

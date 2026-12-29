@@ -1,1 +1,1 @@
-Select text, links, QR codes and IBANs on any screen. Completely offline.
+Select text, links, QR codes and IBANs on any screen. Recognition is offline.

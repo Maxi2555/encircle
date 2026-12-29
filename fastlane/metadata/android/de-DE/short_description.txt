@@ -1,1 +1,1 @@
-Text, Links, QR-Codes und IBANs am Bildschirm markieren. Komplett offline.
+Text, Links, QR-Codes und IBANs am Bildschirm markieren. Erkennung offline.
