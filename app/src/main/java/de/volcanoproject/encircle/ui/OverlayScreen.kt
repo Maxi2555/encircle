@@ -4,8 +4,10 @@
 package de.volcanoproject.encircle.ui
 
 import android.content.res.Resources
+import android.os.Build
 import android.util.DisplayMetrics
 import android.view.HapticFeedbackConstants
+import android.view.RoundedCorner
 import android.view.View
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
@@ -134,6 +136,7 @@ import de.volcanoproject.encircle.analysis.TextEntity
 import de.volcanoproject.encircle.analysis.TextLayout
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
@@ -168,6 +171,7 @@ fun OverlayScreen(c: OverlayController) {
     val barOffset = remember { mutableFloatStateOf(0f) }
     val exitUp = remember { mutableStateOf(false) }
     val exit = remember { Animatable(0f) }
+    val fade = remember { Animatable(0f) }
     val barIn = remember { Animatable(0f) }
     val shimmer = remember { Animatable(0f) }
     val finish = remember { Animatable(0f) }
@@ -196,18 +200,26 @@ fun OverlayScreen(c: OverlayController) {
         if (img == null || c.analyzing) finish.snapTo(0f) else finish.animateTo(1f, tween(FINISH_MS, easing = LinearEasing))
     }
     LaunchedEffect(c.snapping) {
-        if (c.snapping) animate(0f, 1f, animationSpec = tween(180, easing = FastOutSlowInEasing)) { t, _ -> c.snapHome(t) }
+        if (c.snapping) animate(0f, 1f, animationSpec = tween(SNAP_MS, easing = FastOutSlowInEasing)) { t, _ -> c.snapHome(t) }
     }
+    // Fades the overlay while the bar is pushed past the top or bottom edge, previewing that letting go closes it.
+    // Stays 0 while zoomed.
+    val beyondEdge = remember { mutableFloatStateOf(0f) }
     LaunchedEffect(c.exiting) {
         if (c.exiting) {
-            exit.animateTo(1f, tween(190, easing = FastOutLinearInEasing))
+            launch { exit.animateTo(1f, tween(EXIT_MS, easing = FastOutLinearInEasing)) }
+            if (c.snapping) {
+                // The live app only lines up with the frozen screen at its original size, so the fade waits for that.
+                snapshotFlow { c.snapping }.first { !it }
+            }
+            fade.animateTo(1f, tween(EXIT_MS, easing = FastOutLinearInEasing))
             c.finishNow()
         } else {
             exit.snapTo(0f)
+            fade.snapTo(0f)
+            beyondEdge.floatValue = 0f
         }
     }
-    // Fades the overlay while the bar is pushed past the top or bottom edge, previewing that letting go closes it.
-    val beyondEdge = remember { mutableFloatStateOf(0f) }
 
     Box(
         Modifier
@@ -219,7 +231,7 @@ fun OverlayScreen(c: OverlayController) {
             }
             .graphicsLayer {
                 // Fading reveals the live app underneath, which looks identical to the screenshot.
-                alpha = (1f - exit.value) * (1f - 0.6f * beyondEdge.floatValue)
+                alpha = (1f - fade.value) * (1f - 0.6f * beyondEdge.floatValue)
             },
     ) {
         if (img != null) {
@@ -249,6 +261,9 @@ fun OverlayScreen(c: OverlayController) {
         }
     }
 }
+
+private const val SNAP_MS = 180
+private const val EXIT_MS = 190
 
 // -------------------------------------------------------------------- drawing
 
@@ -351,6 +366,11 @@ private fun ScreenLayer(
     val entitySegments = remember(c.entities, layout) { entitySegments(c.entities, layout) }
 
     val backdrop = scheme.surfaceDim
+    val view = LocalView.current
+    val configuration = LocalConfiguration.current
+    val fallbackRadius = with(LocalDensity.current) { FALLBACK_CORNER.dp.toPx() }
+    val cornerRadius = remember(view, configuration, fallbackRadius) { displayCornerRadius(view) ?: fallbackRadius }
+    val corners = remember { Path() }
     Canvas(modifier.fillMaxSize()) {
         // Around the shrunk or moved screen, the live app underneath must not show.
         if (c.viewport != Viewport()) drawRect(backdrop)
@@ -361,6 +381,12 @@ private fun ScreenLayer(
         withTransform({
             translate(o.x, o.y)
             scale(s, s, Offset.Zero)
+            val rounding = c.viewport.rounding
+            if (rounding > 0f) {
+                corners.rewind()
+                corners.addRoundRect(RoundRect(Rect(Offset.Zero, full), CornerRadius(cornerRadius * rounding / c.baseScale)))
+                clipPath(corners)
+            }
         }) {
             drawImage(img)
             drawRect(Color.Black, size = full, alpha = scrim * appear())
@@ -614,6 +640,19 @@ private fun realDisplayWidth(view: View): Float {
     val m = DisplayMetrics()
     display.getRealMetrics(m)
     return m.widthPixels.toFloat()
+}
+
+private const val FALLBACK_CORNER = 28f
+
+private fun displayCornerRadius(view: View): Float? {
+    if (Build.VERSION.SDK_INT < 31) return null
+    val display = view.display ?: return null
+    return listOf(
+        RoundedCorner.POSITION_TOP_LEFT,
+        RoundedCorner.POSITION_TOP_RIGHT,
+        RoundedCorner.POSITION_BOTTOM_RIGHT,
+        RoundedCorner.POSITION_BOTTOM_LEFT,
+    ).maxOf { display.getRoundedCorner(it)?.radius ?: 0 }.takeIf { it > 0 }?.toFloat()
 }
 
 // -------------------------------------------------------------------- gestures
@@ -878,7 +917,7 @@ private fun BottomPanel(
                     val next = (barOffset.floatValue + d).coerceIn(-(restTop + panelHeight), panelHeight)
                     barOffset.floatValue = next
                     val past = max(-next - closeAt(), next - panelHeight * 0.5f)
-                    beyondEdge.floatValue = (past / panelHeight.coerceAtLeast(1f)).coerceIn(0f, 1f)
+                    beyondEdge.floatValue = if (c.viewport == Viewport()) (past / panelHeight.coerceAtLeast(1f)).coerceIn(0f, 1f) else 0f
                     val nowArmed = past > 0f
                     if (nowArmed != armed) {
                         armed = nowArmed
@@ -895,14 +934,16 @@ private fun BottomPanel(
                         // Pushed out at the top or the bottom: leave that way.
                         exitUp.value = up > 0f
                         c.dismiss()
-                    } else if (up < homeSnapPx) {
-                        animate(barOffset.floatValue, 0f, animationSpec = spring(dampingRatio = 0.75f)) { v, _ ->
-                            barOffset.floatValue = v
+                    } else {
+                        beyondEdge.floatValue = 0f
+                        if (up < homeSnapPx) {
+                            animate(barOffset.floatValue, 0f, animationSpec = spring(dampingRatio = 0.75f)) { v, _ ->
+                                barOffset.floatValue = v
+                            }
                         }
                     }
                     // Anywhere else above its resting place the bar simply stays where it was put.
                     armed = false
-                    beyondEdge.floatValue = 0f
                 },
             ),
     ) {

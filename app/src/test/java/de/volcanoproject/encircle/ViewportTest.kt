@@ -65,4 +65,12 @@ class ViewportTest {
         assertFalse(Viewport(1.3f).isNearHome)
         assertFalse(Viewport(0.8f).isNearHome)
     }
+
+    @Test
+    fun rounding_growsFromNothingAtTheOriginalSize() {
+        assertEquals(0f, Viewport().rounding, 0f)
+        assertEquals(0.5f, Viewport(0.965f).rounding, 0.01f)
+        assertEquals(1f, Viewport(0.8f).rounding, 0f)
+        assertEquals(1f, Viewport(2f).rounding, 0f)
+    }
 }
