@@ -127,6 +127,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import de.volcanoproject.encircle.R
 import de.volcanoproject.encircle.actions.SystemActions
 import de.volcanoproject.encircle.analysis.CodeContent
@@ -852,7 +853,7 @@ private fun CodeBadge(c: OverlayController, code: DetectedCode, index: Int) {
 }
 
 private fun badgeFor(code: DetectedCode, res: Resources): Pair<Int, String> = when (val k = code.content) {
-    is CodeContent.Link -> R.drawable.ic_link to (android.net.Uri.parse(k.url).host?.removePrefix("www.") ?: k.url)
+    is CodeContent.Link -> R.drawable.ic_link to (k.url.toUri().host?.removePrefix("www.") ?: k.url)
     is CodeContent.Wifi -> R.drawable.ic_wifi to k.ssid.ifEmpty { res.getString(R.string.type_wifi) }
     is CodeContent.Contact -> R.drawable.ic_person_add to (k.name ?: res.getString(R.string.type_contact))
     is CodeContent.Email -> R.drawable.ic_mail to k.to
