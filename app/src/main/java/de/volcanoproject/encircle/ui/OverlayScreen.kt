@@ -203,7 +203,7 @@ fun OverlayScreen(c: OverlayController) {
         if (c.snapping) animate(0f, 1f, animationSpec = tween(SNAP_MS, easing = FastOutSlowInEasing)) { t, _ -> c.snapHome(t) }
     }
     // Fades the overlay while the bar is pushed past the top or bottom edge, previewing that letting go closes it.
-    // Stays 0 while zoomed, where the live app underneath would not line up.
+    // Stays 0 while zoomed.
     val beyondEdge = remember { mutableFloatStateOf(0f) }
     LaunchedEffect(c.exiting) {
         if (c.exiting) {
