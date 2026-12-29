@@ -203,13 +203,13 @@ fun OverlayScreen(c: OverlayController) {
         if (c.snapping) animate(0f, 1f, animationSpec = tween(SNAP_MS, easing = FastOutSlowInEasing)) { t, _ -> c.snapHome(t) }
     }
     // Fades the overlay while the bar is pushed past the top or bottom edge, previewing that letting go closes it.
+    // Stays 0 while zoomed, where the live app underneath would not line up.
     val beyondEdge = remember { mutableFloatStateOf(0f) }
     LaunchedEffect(c.exiting) {
         if (c.exiting) {
             launch { exit.animateTo(1f, tween(EXIT_MS, easing = FastOutLinearInEasing)) }
             if (c.snapping) {
                 // The live app only lines up with the frozen screen at its original size, so the fade waits for that.
-                launch { animate(beyondEdge.floatValue, 0f, animationSpec = tween(SNAP_MS)) { v, _ -> beyondEdge.floatValue = v } }
                 snapshotFlow { c.snapping }.first { !it }
             }
             fade.animateTo(1f, tween(EXIT_MS, easing = FastOutLinearInEasing))
@@ -262,7 +262,6 @@ fun OverlayScreen(c: OverlayController) {
     }
 }
 
-/** How long the frozen screen takes back to its original size, and how long the overlay takes to fade out. */
 private const val SNAP_MS = 180
 private const val EXIT_MS = 190
 
@@ -643,10 +642,8 @@ private fun realDisplayWidth(view: View): Float {
     return m.widthPixels.toFloat()
 }
 
-/** Corner radius of the frozen screen where the display does not report one, in dp. */
 private const val FALLBACK_CORNER = 28f
 
-/** Radius of the display's roundest corner in pixels; null where it is square or unknown. */
 private fun displayCornerRadius(view: View): Float? {
     if (Build.VERSION.SDK_INT < 31) return null
     val display = view.display ?: return null
@@ -920,7 +917,7 @@ private fun BottomPanel(
                     val next = (barOffset.floatValue + d).coerceIn(-(restTop + panelHeight), panelHeight)
                     barOffset.floatValue = next
                     val past = max(-next - closeAt(), next - panelHeight * 0.5f)
-                    beyondEdge.floatValue = (past / panelHeight.coerceAtLeast(1f)).coerceIn(0f, 1f)
+                    beyondEdge.floatValue = if (c.viewport == Viewport()) (past / panelHeight.coerceAtLeast(1f)).coerceIn(0f, 1f) else 0f
                     val nowArmed = past > 0f
                     if (nowArmed != armed) {
                         armed = nowArmed
