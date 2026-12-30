@@ -14,7 +14,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -116,8 +115,8 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
     var feedback by mutableStateOf<String?>(null); private set
     var exiting by mutableStateOf(false); private set
 
-    /** Finger trail of the current or last stroke, in screenshot pixels. */
-    val trail = mutableStateListOf<Offset>()
+    /** In screenshot pixels. */
+    internal val trail = Trail()
     var strokeActive by mutableStateOf(false); private set
 
     // Mapping between view and screenshot coordinates at zoom 1, kept current by the UI.
@@ -423,11 +422,10 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
 
     private var strokeAnchor: Int? = null
 
-    fun onStrokeStart(view: Offset) {
+    fun onStrokeStart(view: Offset, time: Long) {
         beginDrag()
         val p = toImage(view)
-        trail.clear()
-        trail.add(p)
+        trail.begin(p, time, dp(1f))
         strokeActive = true
         strokeAnchor = layout.wordAt(p, dp(6f))
         lastStrokePoint = view
@@ -435,9 +433,9 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
         haptics(gestureStart())
     }
 
-    fun onStrokeMove(view: Offset) {
+    fun onStrokeMove(view: Offset, time: Long) {
         val p = toImage(view)
-        trail.add(p)
+        trail.add(p, time)
         strokeTexture(view)
         // Starting on a word means "highlight": follow the finger live, like a text marker.
         val anchor = strokeAnchor ?: return
@@ -455,7 +453,7 @@ class OverlayController(context: Context, private val finish: () -> Unit) {
     }
 
     private fun selectAlongTrail() {
-        val pts = trail.toList()
+        val pts = trail.raw
         if (pts.size < 2) return
         val shape = StrokeShape(pts, density / scale)
         if (shape.isLasso) {
