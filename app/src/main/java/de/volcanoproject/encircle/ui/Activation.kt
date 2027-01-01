@@ -161,7 +161,7 @@ internal fun DrawScope.drawScreenFrame(edge: ScreenEdge, glow: GlowPalette, p: F
 private const val FLASH_PEAK = 0.15f
 private const val RETRACT_FROM = 0.1f
 
-private fun smoothstep(edge0: Float, edge1: Float, x: Float): Float {
+internal fun smoothstep(edge0: Float, edge1: Float, x: Float): Float {
     val t = ((x - edge0) / (edge1 - edge0)).coerceIn(0f, 1f)
     return t * t * (3f - 2f * t)
 }

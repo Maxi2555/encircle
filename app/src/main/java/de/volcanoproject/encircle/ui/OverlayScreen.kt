@@ -74,7 +74,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -83,7 +82,9 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -101,7 +102,6 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -336,12 +336,15 @@ private fun ScreenLayer(
             selectIn.animateTo(1f, tween(150))
         }
     }
-    val trailAlpha = remember { Animatable(0f) }
+    val trailNow = remember { mutableLongStateOf(0L) }
+    val trailLift = remember { Animatable(1f) }
+    val trailLight = remember { trailLight() }
     LaunchedEffect(c.strokeActive) {
         if (c.strokeActive) {
-            trailAlpha.snapTo(1f)
+            trailLift.snapTo(0f)
+            while (true) withFrameMillis { trailNow.longValue = it }
         } else {
-            trailAlpha.animateTo(0f, tween(150))
+            trailLift.animateTo(1f, tween(TRAIL_LIFT_MS, easing = LinearEasing))
             if (!c.strokeActive) c.trail.clear()
         }
     }
@@ -361,9 +364,7 @@ private fun ScreenLayer(
     val codeTone = remember(c.codes, scheme) { c.codes.associate { it.id to toneAround(it.corners, CODE_PAD) } }
     val entityTone = remember(c.entities, scheme) { c.entities.map { toneAround(it.bounds.outline(), MARK_MARGIN) } }
     val selectionTone = remember(selectionPath, scheme) { selectionPath?.let { toneAround(it.getBounds().outline(), MARK_MARGIN) } ?: darkTone }
-    // Derived, so the layer recomposes when a stroke starts, not on every point of it.
-    val trailStart by remember { derivedStateOf { c.trail.firstOrNull() } }
-    val trailTone = remember(trailStart, scheme) { trailStart?.let { toneAround(Rect(it, 1f).outline(), TRAIL_MARGIN) } ?: darkTone }
+    val trailTone = remember(c.trail.start, scheme) { c.trail.start?.let { toneAround(Rect(it, 1f).outline(), TRAIL_MARGIN) } ?: darkTone }
     val entitySegments = remember(c.entities, layout) { entitySegments(c.entities, layout) }
 
     val backdrop = scheme.surfaceDim
@@ -480,10 +481,7 @@ private fun ScreenLayer(
                 }
             }
 
-            val ta = trailAlpha.value
-            if (ta > 0f && c.trail.size > 1) {
-                drawPath(smoothPath(c.trail), trailTone, alpha = 0.6f * ta, style = Stroke(width = 4f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
-            }
+            drawTrail(c.trail.line, trailNow.longValue, trailLift.value, trailTone, glow, trailLight, u)
         }
 
         c.handleCenters()?.let { (start, end) ->
@@ -695,11 +693,11 @@ private fun Modifier.overlayGestures(c: OverlayController) = pointerInput(c) {
             outcome == OUTCOME_TAP -> c.onTap(down.position)
             outcome == OUTCOME_LONG_PRESS -> {
                 c.onLongPress(down.position)
-                if (!drain(down.id) {}) zoom(c)
+                if (!drain(down.id) { _, _ -> }) zoom(c)
             }
             handle != null -> {
                 c.onHandleDragStart(handle, down.position)
-                if (drain(down.id) { c.onHandleDrag(it) }) {
+                if (drain(down.id) { at, _ -> c.onHandleDrag(at) }) {
                     c.onHandleDragEnd()
                 } else {
                     c.cancelDrag()
@@ -707,8 +705,8 @@ private fun Modifier.overlayGestures(c: OverlayController) = pointerInput(c) {
                 }
             }
             else -> {
-                c.onStrokeStart(down.position)
-                if (drain(down.id) { c.onStrokeMove(it) }) {
+                c.onStrokeStart(down.position, currentEvent.changes.first { it.id == down.id }.uptimeMillis)
+                if (drain(down.id, c::onStrokeMove)) {
                     c.onStrokeEnd()
                 } else {
                     c.cancelDrag()
@@ -722,16 +720,16 @@ private fun Modifier.overlayGestures(c: OverlayController) = pointerInput(c) {
 private fun PointerEvent.isPinch() = changes.count { it.pressed } >= 2
 
 /**
- * Feeds every position of [id], including batched historical ones, until the finger lifts.
+ * Feeds every position of [id] and its time, including batched historical ones, until the finger lifts.
  * Returns false as soon as a second finger joins.
  */
-private suspend fun AwaitPointerEventScope.drain(id: PointerId, onMove: (Offset) -> Unit): Boolean {
+private suspend fun AwaitPointerEventScope.drain(id: PointerId, onMove: (Offset, Long) -> Unit): Boolean {
     while (true) {
         val event = awaitPointerEvent()
         if (event.isPinch()) return false
         val ch = event.changes.firstOrNull { it.id == id } ?: return true
-        ch.historical.forEach { onMove(it.position) }
-        onMove(ch.position)
+        ch.historical.forEach { onMove(it.position, it.uptimeMillis) }
+        onMove(ch.position, ch.uptimeMillis)
         ch.consume()
         if (!ch.pressed) return true
     }
